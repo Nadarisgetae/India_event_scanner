@@ -1,12 +1,24 @@
 import aiosqlite
-import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from app.config import settings
 
+
+@asynccontextmanager
+async def _connect(row_factory=None):
+    db_path = Path(settings.SQLITE_PATH)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    async with aiosqlite.connect(str(db_path)) as db:
+        await db.execute("PRAGMA journal_mode=WAL;")
+        await db.execute("PRAGMA busy_timeout=5000;")
+        if row_factory is not None:
+            db.row_factory = row_factory
+        yield db
+
+
 async def init_db():
     """Initializes the SQLite database schema if not present."""
-    os.makedirs(os.path.dirname(settings.SQLITE_PATH), exist_ok=True)
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+    async with _connect() as db:
         # 1. LLM Prompt Cache
         await db.execute("""
             CREATE TABLE IF NOT EXISTS llm_cache (
@@ -26,9 +38,14 @@ async def init_db():
                 used_today INTEGER DEFAULT 0,
                 cooldown_until REAL DEFAULT 0.0,
                 is_dead INTEGER DEFAULT 0,
-                last_error TEXT
+                last_error TEXT,
+                exhausted_day TEXT DEFAULT ''
             )
         """)
+        try:
+            await db.execute("ALTER TABLE key_stats ADD COLUMN exhausted_day TEXT DEFAULT ''")
+        except Exception:
+            pass
 
         # 3. Saved Reports Table
         await db.execute("""
@@ -71,24 +88,24 @@ async def init_db():
 
 async def get_db():
     """Async database connection context manager."""
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
-        db.row_factory = aiosqlite.Row
+    async with _connect(row_factory=aiosqlite.Row) as db:
         yield db
 
 async def save_report(report_id: str, report_type: str, title: str, data_json: str, depth: str = "standard", symbol: str = None):
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+    async with _connect() as db:
         await db.execute("""
             INSERT INTO saved_reports (id, type, title, symbol, data_json, depth)
             VALUES (?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
+                title=excluded.title,
+                symbol=excluded.symbol,
                 data_json=excluded.data_json,
                 depth=excluded.depth
         """, (report_id, report_type, title, symbol, data_json, depth))
         await db.commit()
 
 async def get_reports(limit: int = 50):
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
-        db.row_factory = aiosqlite.Row
+    async with _connect(row_factory=aiosqlite.Row) as db:
         cursor = await db.execute("""
             SELECT id, type, title, symbol, depth, created_at
             FROM saved_reports
@@ -99,21 +116,20 @@ async def get_reports(limit: int = 50):
         return [dict(r) for r in rows]
 
 async def get_report_by_id(report_id: str):
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
-        db.row_factory = aiosqlite.Row
+    async with _connect(row_factory=aiosqlite.Row) as db:
         cursor = await db.execute("SELECT * FROM saved_reports WHERE id = ?", (report_id,))
         row = await cursor.fetchone()
         return dict(row) if row else None
 
 async def delete_report(report_id: str) -> bool:
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+    async with _connect() as db:
         cursor = await db.execute("DELETE FROM saved_reports WHERE id = ?", (report_id,))
         await db.commit()
         return cursor.rowcount > 0
 
 async def cleanup_old_cache(days: int = 7):
     """Deletes cached LLM prompt responses older than specified days."""
-    async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+    async with _connect() as db:
         await db.execute("""
             DELETE FROM llm_cache
             WHERE created_at < datetime('now', '-' || ? || ' days')

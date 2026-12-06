@@ -16,7 +16,6 @@ import {
   Modal,
   ConfirmModal,
   Drawer,
-  ToastProvider,
   useToast,
   Tabs,
   TabsList,
@@ -45,17 +44,16 @@ function StyleGuide() {
   };
 
   return (
-    <ToastProvider>
-      <div className="max-w-5xl mx-auto space-y-10 pb-16">
-        {/* Header */}
-        <div className="page-break-before">
-          <h1 className="text-display text-3xl md:text-4xl font-bold text-text mb-2">Style Guide</h1>
-          <p className="text-text-muted">Component library for India Event-Impact Mock UI</p>
-        </div>
+    <div className="max-w-5xl mx-auto space-y-10 pb-16">
+      {/* Header */}
+      <div>
+        <h1 className="text-display text-3xl md:text-4xl font-bold text-text mb-2">Style Guide</h1>
+        <p className="text-text-muted">Component library for India Event Scanner</p>
+      </div>
 
-        {/* Tabs for navigation */}
-        <Tabs defaultValue="buttons" value={tabsValue} onChange={setTabsValue} variant="pills" className="mb-8">
-          <TabsList aria-label="Style guide sections">
+      {/* Tabs for navigation */}
+      <Tabs defaultValue="buttons" value={tabsValue} onChange={setTabsValue} variant="pills" className="mb-8">
+        <TabsList aria-label="Style guide sections" className="flex-wrap">
             <TabsTrigger value="buttons">Buttons</TabsTrigger>
             <TabsTrigger value="cards">Cards</TabsTrigger>
             <TabsTrigger value="badges">Badges</TabsTrigger>
@@ -578,7 +576,6 @@ function StyleGuide() {
           </TabsContent>
         </Tabs>
       </div>
-    </ToastProvider>
   );
 }
 

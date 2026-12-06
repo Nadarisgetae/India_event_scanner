@@ -229,6 +229,48 @@ body {
 }
 
 /* ============================================
+   ANIMATIONS
+   ============================================ */
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-fade-in,
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out both;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.22s ease-out both;
+}
+
+.animate-slide-down,
+.animate-slide-in {
+  animation: slideDown 0.2s ease-out both;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.24s ease-out both;
+}
+
+/* ============================================
    REDUCED MOTION
    ============================================ */
 
@@ -381,11 +423,13 @@ body {
     display: none;
   }
 
-  /* Two-column layouts become single column */
-  .grid, .flex {
+  /* Two-column layouts become single column without breaking flex badges */
+  .report-layout-grid,
+  .print-stack {
     display: block !important;
   }
-  .grid > *, .flex > * {
+  .report-layout-grid > *,
+  .print-stack > * {
     width: 100% !important;
     margin-bottom: 12pt;
   }

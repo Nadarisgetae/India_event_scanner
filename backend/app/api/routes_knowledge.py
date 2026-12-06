@@ -1,10 +1,9 @@
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, HTTPException
+from typing import Optional
+from fastapi import APIRouter
 from app.data.universe import universe_manager
-from app.kb.kb_manager import KBManager
+from app.kb.kb_manager import kb_manager
 
 router = APIRouter()
-kb_manager = KBManager()
 
 @router.get("/universe")
 async def get_universe(search: Optional[str] = None):
@@ -12,6 +11,14 @@ async def get_universe(search: Optional[str] = None):
     return {
         "count": len(companies),
         "companies": [c.model_dump() for c in companies]
+    }
+
+@router.get("/sectors")
+async def get_sectors():
+    matrix = kb_manager.get_all_sector_sensitivities()
+    return {
+        "count": len(matrix),
+        "sectors": list(matrix.keys())
     }
 
 @router.get("/sectors/matrix")
@@ -42,10 +49,10 @@ async def get_past_events(category: Optional[str] = None):
 
 @router.get("/companies/{symbol}/profile")
 async def get_company_profile(symbol: str):
-    clean = symbol.upper().replace(".NS", "")
+    clean = symbol.strip().upper().replace(".NS", "").replace(".BO", "")
     comp = universe_manager.get_by_symbol(clean)
     name = comp.name if comp else clean
-    sector = comp.sector if comp else "General"
+    sector = comp.sector if comp else "Capital Goods"
     sub_industry = comp.sub_industry if comp and comp.sub_industry else "Manufacturing"
 
     profile = kb_manager.build_company_exposure_profile(

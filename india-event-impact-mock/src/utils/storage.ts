@@ -1,80 +1,42 @@
-import type { SavedReport } from '../types';
-import defaultReportsHistory from '../data/reportsHistory.json';
+const CONSIDERED_ACTIONS_KEY = 'india_event_scanner_considered_actions';
+const MARKET_DRAFT_KEY = 'india_event_scanner_market_draft';
+const COMPANY_DRAFT_KEY = 'india_event_scanner_company_draft';
 
-const SAVED_REPORTS_KEY = 'india_event_mock_saved_reports';
-const CONSIDERED_ACTIONS_KEY = 'india_event_mock_considered_actions';
+const memoryStorage: Record<'local' | 'session', Record<string, string>> = {
+  local: {},
+  session: {},
+};
 
-// In-memory fallback for environments without localStorage (e.g. Node CLI testing)
-const memoryStorage: Record<string, string> = {};
-
-function safeGetItem(key: string): string | null {
+function safeGet(storage: 'local' | 'session', key: string): string | null {
   try {
-    if (typeof localStorage !== 'undefined') {
-      return localStorage.getItem(key);
-    }
+    const store = storage === 'local'
+      ? (typeof localStorage !== 'undefined' ? localStorage : null)
+      : (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+    if (store) return store.getItem(key);
   } catch {
-    // fallback
+    // ignore
   }
-  return memoryStorage[key] ?? null;
+  return memoryStorage[storage][key] ?? null;
 }
 
-function safeSetItem(key: string, value: string): void {
+function safeSet(storage: 'local' | 'session', key: string, value: string): void {
   try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(key, value);
+    const store = storage === 'local'
+      ? (typeof localStorage !== 'undefined' ? localStorage : null)
+      : (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+    if (store) {
+      store.setItem(key, value);
       return;
     }
   } catch {
-    // fallback
+    // ignore
   }
-  memoryStorage[key] = value;
-}
-
-export function getStoredReports(): SavedReport[] {
-  try {
-    const raw = safeGetItem(SAVED_REPORTS_KEY);
-    if (!raw) {
-      safeSetItem(SAVED_REPORTS_KEY, JSON.stringify(defaultReportsHistory));
-      return defaultReportsHistory as SavedReport[];
-    }
-    return JSON.parse(raw) as SavedReport[];
-  } catch {
-    return defaultReportsHistory as SavedReport[];
-  }
-}
-
-export function saveStoredReport(report: SavedReport): SavedReport[] {
-  const current = getStoredReports();
-  const existingIndex = current.findIndex(r => r.id === report.id);
-  let updated: SavedReport[];
-  if (existingIndex >= 0) {
-    updated = [...current];
-    updated[existingIndex] = report;
-  } else {
-    updated = [report, ...current];
-  }
-  try {
-    safeSetItem(SAVED_REPORTS_KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('Failed to save report to storage', e);
-  }
-  return updated;
-}
-
-export function deleteStoredReport(id: string): SavedReport[] {
-  const current = getStoredReports();
-  const updated = current.filter(r => r.id !== id);
-  try {
-    safeSetItem(SAVED_REPORTS_KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.error('Failed to delete report from storage', e);
-  }
-  return updated;
+  memoryStorage[storage][key] = value;
 }
 
 export function getConsideredActions(reportId: string): Record<string, boolean> {
   try {
-    const raw = safeGetItem(`${CONSIDERED_ACTIONS_KEY}_${reportId}`);
+    const raw = safeGet('local', `${CONSIDERED_ACTIONS_KEY}_${reportId}`);
     return raw ? JSON.parse(raw) : {};
   } catch {
     return {};
@@ -83,11 +45,57 @@ export function getConsideredActions(reportId: string): Record<string, boolean> 
 
 export function toggleConsideredAction(reportId: string, actionKey: string): Record<string, boolean> {
   const current = getConsideredActions(reportId);
-  const updated = { ...current, [actionKey]: !current[actionKey] };
-  try {
-    safeSetItem(`${CONSIDERED_ACTIONS_KEY}_${reportId}`, JSON.stringify(updated));
-  } catch (e) {
-    console.error('Failed to persist considered action', e);
+  const updated = { ...current };
+  if (updated[actionKey]) {
+    delete updated[actionKey];
+  } else {
+    updated[actionKey] = true;
   }
+  safeSet('local', `${CONSIDERED_ACTIONS_KEY}_${reportId}`, JSON.stringify(updated));
   return updated;
+}
+
+export interface MarketRunDraft {
+  eventText: string;
+  depth: 'quick' | 'standard' | 'deep';
+  parsedEvent?: any;
+  channels?: any[];
+  parseSource?: string;
+  activeRunId?: string;
+}
+
+export interface CompanyRunDraft {
+  symbol: string;
+  eventText: string;
+  depth: 'quick' | 'standard' | 'deep';
+  parsedEvent?: any;
+  channels?: any[];
+  parseSource?: string;
+  activeRunId?: string;
+}
+
+export function getMarketDraft(): MarketRunDraft | null {
+  try {
+    const raw = safeGet('session', MARKET_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveMarketDraft(draft: MarketRunDraft): void {
+  safeSet('session', MARKET_DRAFT_KEY, JSON.stringify(draft));
+}
+
+export function getCompanyDraft(): CompanyRunDraft | null {
+  try {
+    const raw = safeGet('session', COMPANY_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCompanyDraft(draft: CompanyRunDraft): void {
+  safeSet('session', COMPANY_DRAFT_KEY, JSON.stringify(draft));
 }

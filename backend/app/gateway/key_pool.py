@@ -45,7 +45,9 @@ class KeyPool:
             today = self._today()
             try:
                 async with aiosqlite.connect(settings.SQLITE_PATH) as db:
-                    cursor = await db.execute("SELECT alias, day, used_today, cooldown_until, is_dead, last_error FROM key_stats")
+                    cursor = await db.execute(
+                        "SELECT alias, day, used_today, cooldown_until, is_dead, last_error, exhausted_day FROM key_stats"
+                    )
                     rows = await cursor.fetchall()
                     stat_map = {r[0]: r for r in rows}
                     for k in self.keys:
@@ -59,9 +61,9 @@ class KeyPool:
                             k.cooldown_until = row[3]
                             k.dead = bool(row[4])
                             k.last_error = row[5] or ""
+                            k.exhausted_day = (row[6] or "") if (row[6] or "") == today else ""
             except Exception as e:
-                # If database not ready yet, continue with clean state
-                pass
+                print(f"[KeyPool] init error (non-fatal if DB not yet migrated): {e}")
             self._initialized = True
 
     async def acquire(self) -> KeyState:
@@ -71,8 +73,10 @@ class KeyPool:
 
         async with self.lock:
             if not self.keys:
-                # Mock/Fallback key if none supplied in .env
-                return KeyState(alias="default", key="mock-or-key")
+                raise AllKeysExhaustedException(
+                    wait_seconds=None,
+                    message="No OpenRouter API keys are configured in backend .env (OPENROUTER_KEYS)."
+                )
 
             now = time.time()
             today = self._today()
@@ -136,48 +140,95 @@ class KeyPool:
         try:
             async with aiosqlite.connect(settings.SQLITE_PATH) as db:
                 await db.execute("""
-                    INSERT INTO key_stats (alias, day, used_today, cooldown_until, is_dead, last_error)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO key_stats (alias, day, used_today, cooldown_until, is_dead, last_error, exhausted_day)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(alias) DO UPDATE SET
                         day=excluded.day,
                         used_today=excluded.used_today,
                         cooldown_until=excluded.cooldown_until,
                         is_dead=excluded.is_dead,
-                        last_error=excluded.last_error
-                """, (k.alias, k.day, k.used_today, k.cooldown_until, int(k.dead), k.last_error))
+                        last_error=excluded.last_error,
+                        exhausted_day=excluded.exhausted_day
+                """, (k.alias, k.day, k.used_today, k.cooldown_until, int(k.dead), k.last_error, k.exhausted_day))
                 await db.commit()
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[KeyPool] failed saving key {k.alias}: {e}")
 
     async def get_status_summary(self) -> List[Dict]:
         """Returns sanitized status of all configured keys for admin and UI monitoring."""
         if not self._initialized:
             await self.init()
-        now = time.time()
-        summary = []
-        for k in self.keys:
-            status = "ok"
-            if k.dead:
-                status = "dead"
-            elif k.exhausted_day == self._today():
-                status = "exhausted"
-            elif k.cooldown_until > now:
-                status = "cooling_down"
+        async with self.lock:
+            now = time.time()
+            today = self._today()
+            summary = []
+            for k in self.keys:
+                if k.day != today:
+                    k.day = today
+                    k.used_today = 0
+                    k.exhausted_day = ""
 
-            summary.append({
-                "alias": k.alias,
-                "status": status,
-                "used_today": k.used_today,
-                "cap": self.daily_cap,
-                "cooldown_seconds": max(0, int(k.cooldown_until - now)) if k.cooldown_until > now else 0,
-                "cooldown_remaining_sec": max(0, int(k.cooldown_until - now)) if k.cooldown_until > now else 0,
-                "rpm_used": len([t for t in k.recent if now - t < 60]),
-                "is_dead": k.dead,
-                "last_error": k.last_error
-            })
-        return summary
+                status = "ok"
+                if k.dead:
+                    status = "dead"
+                elif k.exhausted_day == today or k.used_today >= self.daily_cap:
+                    status = "exhausted"
+                elif k.cooldown_until > now:
+                    status = "cooling_down"
+
+                summary.append({
+                    "alias": k.alias,
+                    "status": status,
+                    "used_today": k.used_today,
+                    "cap": self.daily_cap,
+                    "cooldown_seconds": max(0, int(k.cooldown_until - now)) if k.cooldown_until > now else 0,
+                    "cooldown_remaining_sec": max(0, int(k.cooldown_until - now)) if k.cooldown_until > now else 0,
+                    "rpm_used": len([t for t in k.recent if now - t < 60]),
+                    "is_dead": k.dead,
+                    "last_error": k.last_error
+                })
+            return summary
 
     async def get_stats(self) -> List[Dict]:
         return await self.get_status_summary()
+
+    def has_keys(self) -> bool:
+        return len(self.keys) > 0
+
+    def get_key_by_alias(self, alias: str) -> Optional[KeyState]:
+        for k in self.keys:
+            if k.alias == alias:
+                return k
+        return None
+
+    async def add_key(self, alias: str, key: str) -> Dict:
+        async with self.lock:
+            existing = self.get_key_by_alias(alias)
+            if existing:
+                existing.key = key.strip()
+                existing.dead = False
+                existing.exhausted_day = ""
+                existing.cooldown_until = 0.0
+                existing.last_error = ""
+                await self._save_key(existing)
+            else:
+                new_state = KeyState(alias=alias.strip(), key=key.strip(), day=self._today())
+                self.keys.append(new_state)
+                await self._save_key(new_state)
+        return {"alias": alias.strip(), "status": "ok"}
+
+    async def remove_key(self, alias: str) -> bool:
+        async with self.lock:
+            before = len(self.keys)
+            self.keys = [k for k in self.keys if k.alias != alias]
+            if len(self.keys) == before:
+                return False
+            try:
+                async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+                    await db.execute("DELETE FROM key_stats WHERE alias = ?", (alias,))
+                    await db.commit()
+            except Exception:
+                pass
+            return True
 
 key_pool = KeyPool()

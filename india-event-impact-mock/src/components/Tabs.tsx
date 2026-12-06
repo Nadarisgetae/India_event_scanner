@@ -1,4 +1,4 @@
-import { ReactNode, useState, useContext, createContext } from 'react';
+import { ReactNode, useState, useContext, createContext, useId, useRef, KeyboardEvent } from 'react';
 import { clsx } from 'clsx';
 
 interface TabsProps {
@@ -10,9 +10,8 @@ interface TabsProps {
   variant?: 'default' | 'pills' | 'underline';
 }
 
-type SetStateAction<T> = T | ((prev: T) => T);
-
 interface TabsContextType {
+  baseId: string;
   value: string;
   onChange: (value: string) => void;
   variant: 'default' | 'pills' | 'underline';
@@ -37,12 +36,6 @@ interface TabsContentProps {
   className?: string;
 }
 
-interface TabsContextType {
-  value: string;
-  onChange: (value: string) => void;
-  variant: 'default' | 'pills' | 'underline';
-}
-
 const TabsContext = createContext<TabsContextType | null>(null);
 
 function useTabsContext() {
@@ -52,6 +45,7 @@ function useTabsContext() {
 }
 
 export function Tabs({ defaultValue, value, onChange, children, className, variant = 'default' }: TabsProps) {
+  const baseId = useId();
   const [internalValue, setInternalValue] = useState(defaultValue);
   const controlled = value !== undefined;
   const currentValue = controlled ? value : internalValue;
@@ -62,7 +56,7 @@ export function Tabs({ defaultValue, value, onChange, children, className, varia
   };
 
   return (
-    <TabsContext.Provider value={{ value: currentValue, onChange: handleChange, variant }}>
+    <TabsContext.Provider value={{ baseId, value: currentValue, onChange: handleChange, variant }}>
       <div className={clsx('', className)}>{children}</div>
     </TabsContext.Provider>
   );
@@ -70,10 +64,29 @@ export function Tabs({ defaultValue, value, onChange, children, className, varia
 
 export function TabsList({ children, className, 'aria-label': ariaLabel }: TabsListProps) {
   const { variant } = useTabsContext();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const tabs = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') || []);
+    if (tabs.length === 0) return;
+    const idx = tabs.findIndex((el) => el === document.activeElement);
+    let nextIdx = idx;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = tabs.length - 1;
+    e.preventDefault();
+    tabs[nextIdx]?.focus();
+    tabs[nextIdx]?.click();
+  };
+
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={ariaLabel}
+      onKeyDown={handleKeyDown}
       className={clsx('flex gap-1', variant === 'pills' && 'bg-surface-2 p-1 rounded-md', className)}
     >
       {children}
@@ -82,7 +95,7 @@ export function TabsList({ children, className, 'aria-label': ariaLabel }: TabsL
 }
 
 export function TabsTrigger({ value, children, disabled, className }: TabsTriggerProps) {
-  const { value: currentValue, onChange, variant } = useTabsContext();
+  const { baseId, value: currentValue, onChange, variant } = useTabsContext();
   const isActive = currentValue === value;
 
   const baseStyles = 'flex items-center justify-center px-4 py-2 text-sm font-medium rounded-md transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none';
@@ -92,7 +105,7 @@ export function TabsTrigger({ value, children, disabled, className }: TabsTrigge
       ? 'bg-brand text-white shadow-sm'
       : 'text-text-muted hover:text-text hover:bg-surface-2',
     pills: isActive
-      ? 'bg-white text-brand shadow-sm'
+      ? 'bg-surface text-brand shadow-sm'
       : 'text-text-muted hover:text-text',
     underline: isActive
       ? 'text-brand border-b-2 border-brand -mb-px'
@@ -101,10 +114,11 @@ export function TabsTrigger({ value, children, disabled, className }: TabsTrigge
 
   return (
     <button
+      type="button"
       role="tab"
       aria-selected={isActive}
-      aria-controls={`panel-${value}`}
-      id={`tab-${value}`}
+      aria-controls={`${baseId}-panel-${value}`}
+      id={`${baseId}-tab-${value}`}
       tabIndex={isActive ? 0 : -1}
       onClick={() => !disabled && onChange(value)}
       disabled={disabled}
@@ -116,7 +130,7 @@ export function TabsTrigger({ value, children, disabled, className }: TabsTrigge
 }
 
 export function TabsContent({ value, children, className }: TabsContentProps) {
-  const { value: currentValue } = useTabsContext();
+  const { baseId, value: currentValue } = useTabsContext();
   const isActive = currentValue === value;
 
   if (!isActive) return null;
@@ -124,8 +138,8 @@ export function TabsContent({ value, children, className }: TabsContentProps) {
   return (
     <div
       role="tabpanel"
-      id={`panel-${value}`}
-      aria-labelledby={`tab-${value}`}
+      id={`${baseId}-panel-${value}`}
+      aria-labelledby={`${baseId}-tab-${value}`}
       className={clsx('mt-4 animate-fade-in', className)}
     >
       {children}

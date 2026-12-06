@@ -17,9 +17,6 @@ from app.models.company_report import (
     KPITracker, TriggerPoint, StrategyPlan, TechnicalView, NewsSentimentItem,
     PeerComparison, MarketView, MonteCarloSimulation, MonteCarloBin
 )
-from app.models.portfolio import (
-    PortfolioHolding, HoldingImpact, PortfolioStressResult, PortfolioStressRequest
-)
 
 __all__ = [
     "ImpactBucket", "ConfidenceLevel", "EventType", "Direction", "Magnitude",
@@ -32,6 +29,5 @@ __all__ = [
     "WatchlistItem", "AnalogueItem", "ReportAppendix",
     "CompanyReport", "CompanySubject", "CompanyDimensionImpact", "ActionItem",
     "KPITracker", "TriggerPoint", "StrategyPlan", "TechnicalView", "NewsSentimentItem",
-    "PeerComparison", "MarketView",
-    "PortfolioHolding", "HoldingImpact", "PortfolioStressResult", "PortfolioStressRequest"
+    "PeerComparison", "MarketView", "MonteCarloSimulation", "MonteCarloBin"
 ]

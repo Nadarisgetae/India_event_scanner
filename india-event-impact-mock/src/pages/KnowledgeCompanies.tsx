@@ -1,8 +1,8 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, Chip } from '@/components';
-import { ArrowLeft, Search, Building2, ChevronRight, Filter } from 'lucide-react';
+import { Card, Button, Badge, Chip, Skeleton } from '@/components';
+import { ArrowLeft, Search, Building2, ChevronRight } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '@/api/mockApi';
+import { apiClient } from '@/api/client';
 import type { UniverseCompany } from '@/types';
 
 export function KnowledgeCompanies() {
@@ -11,14 +11,23 @@ export function KnowledgeCompanies() {
   const [search, setSearch] = useState('');
   const [sectorFilter, setSectorFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
     const load = async () => {
-      const data = await mockApi.getUniverse();
-      setUniverse(data);
-      setLoading(false);
+      try {
+        const data = await apiClient.fetchUniverse();
+        if (active) setUniverse(data || []);
+      } catch (err: any) {
+        console.error('Failed to load universe:', err);
+        if (active) setError(err?.message || 'Failed to load company universe.');
+      } finally {
+        if (active) setLoading(false);
+      }
     };
     load();
+    return () => { active = false; };
   }, []);
 
   const sectors = useMemo(() => {
@@ -32,7 +41,7 @@ export function KnowledgeCompanies() {
         !search.trim() ||
         c.name.toLowerCase().includes(search.toLowerCase()) ||
         c.symbol.toLowerCase().includes(search.toLowerCase()) ||
-        c.tags.some(t => t.toLowerCase().includes(search.toLowerCase()));
+        (c.tags ?? []).some(t => t.toLowerCase().includes(search.toLowerCase()));
 
       const matchesSector = sectorFilter === 'all' || c.sector === sectorFilter;
       return matchesSearch && matchesSector;
@@ -50,6 +59,12 @@ export function KnowledgeCompanies() {
           <p className="text-text-muted">Browse foundational grounding profiles across the tracked Indian universe</p>
         </div>
       </div>
+
+      {error && (
+        <div className="p-3 rounded-lg bg-bucket-danger-bg border border-bucket-danger-border text-bucket-danger text-sm">
+          {error}
+        </div>
+      )}
 
       {/* Search & Sector Bar */}
       <Card variant="outlined" padding="md">
@@ -85,55 +100,63 @@ export function KnowledgeCompanies() {
       </Card>
 
       {/* Grid of Companies */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {filteredCompanies.map((company) => {
-          const isVerified = ['ASIANPAINT', 'TCS', 'HDFCBANK', 'RELIANCE', 'HINDUNILVR'].includes(company.symbol);
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <Skeleton key={i} variant="card" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {filteredCompanies.map((company) => {
+            const isVerified = ['ASIANPAINT', 'TCS', 'HDFCBANK', 'RELIANCE', 'HINDUNILVR'].includes(company.symbol);
 
-          return (
-            <Card
-              key={company.symbol}
-              variant="outlined"
-              padding="md"
-              className="hover:border-brand/60 hover:bg-surface-2 transition-all cursor-pointer flex flex-col justify-between"
-              onClick={() => navigate(`/knowledge/companies/${company.symbol}`)}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-semibold text-text truncate text-sm">{company.name}</h3>
-                    <p className="text-xs font-mono text-text-muted">{company.symbol}</p>
+            return (
+              <Card
+                key={company.symbol}
+                variant="outlined"
+                padding="md"
+                className="hover:border-brand/60 hover:bg-surface-2 transition-all cursor-pointer flex flex-col justify-between"
+                onClick={() => navigate(`/knowledge/companies/${encodeURIComponent(company.symbol)}`)}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-semibold text-text truncate text-sm">{company.name}</h3>
+                      <p className="text-xs font-mono text-text-muted">{company.symbol}</p>
+                    </div>
+                    <Building2 className="h-6 w-6 text-brand/40 flex-shrink-0" />
                   </div>
-                  <Building2 className="h-6 w-6 text-brand/40 flex-shrink-0" />
+
+                  <div className="mt-3 flex flex-wrap gap-1">
+                    <Badge variant="subtle" size="sm" className="text-[10px]">{company.sector}</Badge>
+                    <Badge
+                      variant={isVerified ? 'outline' : 'subtle'}
+                      size="sm"
+                      className={`text-[10px] ${isVerified ? 'border-bucket-positive text-bucket-positive' : 'bg-surface-2 text-text-muted'}`}
+                    >
+                      {isVerified ? '✓ Verified' : 'AI Grounded'}
+                    </Badge>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-1">
+                    {(company.tags ?? []).slice(0, 2).map((tag, idx) => (
+                      <Chip key={idx} variant="outline" size="sm" className="text-[10px] py-0 px-1.5 bg-surface">
+                        {tag}
+                      </Chip>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="mt-3 flex flex-wrap gap-1">
-                  <Badge variant="subtle" size="sm" className="text-[10px]">{company.sector}</Badge>
-                  <Badge
-                    variant={isVerified ? 'outline' : 'subtle'}
-                    size="sm"
-                    className={`text-[10px] ${isVerified ? 'border-bucket-positive text-bucket-positive' : 'bg-surface-2 text-text-muted'}`}
-                  >
-                    {isVerified ? '✓ Verified' : 'AI Grounded'}
-                  </Badge>
+                <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
+                  <span className="capitalize">Resilience: <strong className="text-text">{company.resilience_band}</strong></span>
+                  <ChevronRight className="h-4 w-4 text-brand" />
                 </div>
-
-                <div className="mt-3 flex flex-wrap gap-1">
-                  {company.tags.slice(0, 2).map((tag, idx) => (
-                    <Chip key={idx} variant="outline" size="sm" className="text-[10px] py-0 px-1.5 bg-surface">
-                      {tag}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
-                <span className="capitalize">Resilience: <strong className="text-text">{company.resilience_band}</strong></span>
-                <ChevronRight className="h-4 w-4 text-brand" />
-              </div>
-            </Card>
-          );
-        })}
-      </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

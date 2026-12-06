@@ -1,4 +1,3 @@
-import { ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { AlertTriangle, RefreshCw, Home, WifiOff, Server, ShieldAlert } from 'lucide-react';
 
@@ -51,18 +50,20 @@ export function ErrorState({ type = 'generic', title, message, onRetry, onGoHome
       <div className="flex flex-col sm:flex-row gap-3">
         {onRetry && (
           <button
+            type="button"
             onClick={onRetry}
-            className="px-5 py-2.5 text-sm font-medium rounded-md bg-brand text-white hover:bg-brand-hover transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-md bg-brand text-white hover:bg-brand-hover transition-colors"
           >
-            <RefreshCw className="h-4 w-4 mr-1" /> Try Again
+            <RefreshCw className="h-4 w-4" /> Try Again
           </button>
         )}
         {onGoHome && (
           <button
+            type="button"
             onClick={onGoHome}
-            className="px-5 py-2.5 text-sm font-medium rounded-md border border-border bg-surface-2 text-text hover:bg-surface transition-colors"
+            className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-md border border-border bg-surface-2 text-text hover:bg-surface transition-colors"
           >
-            <Home className="h-4 w-4 mr-1" /> Go Home
+            <Home className="h-4 w-4" /> Go Home
           </button>
         )}
       </div>

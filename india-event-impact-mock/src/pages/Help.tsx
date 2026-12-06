@@ -1,18 +1,13 @@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@/components';
 import { ArrowLeft, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '@/api/mockApi';
-import { useState, useEffect } from 'react';
+import { helpContent } from '@/content/helpContent';
+import { useState } from 'react';
 
 export function Help() {
   const navigate = useNavigate();
-  const [helpContent, setHelpContent] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<string>('quick_start');
   const [searchQuery, setSearchQuery] = useState('');
-
-  useEffect(() => {
-    mockApi.getHelpContent().then(setHelpContent);
-  }, []);
 
   const tabs = [
     { id: 'quick_start', label: 'Quick Start', icon: null },
@@ -26,20 +21,48 @@ export function Help() {
     { id: 'disclaimer', label: 'Disclaimer', icon: null },
   ];
 
-  if (!helpContent) {
-    return (
-      <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex items-center gap-4 mb-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div><h1 className="text-display text-2xl font-bold text-text">Help & Tutorial</h1><p className="text-text-muted">Learn how to use the tool</p></div>
-        </div>
-        <Card variant="default" padding="lg"><div className="animate-pulse space-y-4"><div className="h-4 bg-surface-2 rounded w-1/4"></div><div className="h-4 bg-surface-2 rounded w-1/2"></div><div className="h-4 bg-surface-2 rounded w-3/4"></div></div></Card>
-      </div>
-    );
-  }
-
-  const content = helpContent[activeTab];
-  if (!content) return null;
+  const query = searchQuery.trim().toLowerCase();
+  const filteredResults = query
+    ? (() => {
+        const matches: Array<{ category: string; title: string; body: string }> = [];
+        helpContent.quick_start.sections.forEach((s) => {
+          if (`${s.heading} ${s.content}`.toLowerCase().includes(query)) {
+            matches.push({ category: 'Quick Start', title: s.heading, body: s.content });
+          }
+        });
+        helpContent.how_to_read_market_report.sections.forEach((s) => {
+          if (`${s.heading} ${s.content}`.toLowerCase().includes(query)) {
+            matches.push({ category: 'Market Report', title: s.heading, body: s.content });
+          }
+        });
+        helpContent.how_to_read_company_report.sections.forEach((s) => {
+          if (`${s.heading} ${s.content}`.toLowerCase().includes(query)) {
+            matches.push({ category: 'Company Report', title: s.heading, body: s.content });
+          }
+        });
+        helpContent.how_to_write_event.good_examples.forEach((ex) => {
+          if (ex.toLowerCase().includes(query)) {
+            matches.push({ category: 'Good Example', title: 'Event Writing Example', body: ex });
+          }
+        });
+        helpContent.how_to_write_event.tips.forEach((tip) => {
+          if (tip.toLowerCase().includes(query)) {
+            matches.push({ category: 'Tip', title: 'Writing Tip', body: tip });
+          }
+        });
+        helpContent.faq.questions.forEach((faq) => {
+          if (`${faq.q} ${faq.a}`.toLowerCase().includes(query)) {
+            matches.push({ category: 'FAQ', title: faq.q, body: faq.a });
+          }
+        });
+        helpContent.glossary.terms.forEach((t) => {
+          if (`${t.term} ${t.def}`.toLowerCase().includes(query)) {
+            matches.push({ category: 'Glossary', title: t.term, body: t.def });
+          }
+        });
+        return matches;
+      })()
+    : null;
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -52,31 +75,58 @@ export function Help() {
       </div>
 
       {/* Search */}
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-text-muted" />
-        <input
-          type="text"
-          placeholder="Search help..."
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          className="w-full px-4 py-2 pl-10 rounded-md border border-border bg-surface text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-brand"
-        />
+      <div className="relative max-w-md flex items-center gap-2">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-text-muted" />
+          <input
+            type="text"
+            placeholder="Search help topics, FAQ, glossary..."
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            className="w-full px-4 py-2 pl-10 rounded-md border border-border bg-surface text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-brand"
+          />
+        </div>
+        {searchQuery && (
+          <Button variant="ghost" size="sm" onClick={() => setSearchQuery('')}>
+            Clear
+          </Button>
+        )}
       </div>
 
-      {/* Tabs */}
-      <Tabs defaultValue="quick_start" value={activeTab} onChange={setActiveTab} variant="pills" className="mb-6">
-        <TabsList aria-label="Help sections">
-          {tabs.map(t => (
-            <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>
-          ))}
-        </TabsList>
+      {filteredResults ? (
+        <div className="space-y-4">
+          <p className="text-sm text-text-muted">
+            Found <strong>{filteredResults.length}</strong> match{filteredResults.length === 1 ? '' : 'es'} for "{searchQuery.trim()}"
+          </p>
+          {filteredResults.length === 0 ? (
+            <Card variant="outlined" padding="lg" className="text-center text-text-muted">
+              No help articles match your query. Try terms like "crude", "Monte Carlo", "VaR", or "depth".
+            </Card>
+          ) : (
+            filteredResults.map((res, idx) => (
+              <Card key={idx} variant="outlined" padding="md">
+                <div className="text-xs font-semibold uppercase tracking-wider text-brand mb-1">{res.category}</div>
+                <h3 className="font-medium text-text mb-1">{res.title}</h3>
+                <div className="text-sm text-text-muted" dangerouslySetInnerHTML={{ __html: res.body }} />
+              </Card>
+            ))
+          )}
+        </div>
+      ) : (
+        <Tabs defaultValue="quick_start" value={activeTab} onChange={setActiveTab} variant="pills" className="mb-6">
+          <TabsList aria-label="Help sections" className="flex-wrap">
+            {tabs.map(t => (
+              <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>
+            ))}
+          </TabsList>
 
-        {tabs.map(t => (
-          <TabsContent key={t.id} value={t.id}>
-            {renderTabContent(t.id, content)}
-          </TabsContent>
-        ))}
-      </Tabs>
+          {tabs.map(t => (
+            <TabsContent key={t.id} value={t.id}>
+              {renderTabContent(t.id, helpContent[t.id as keyof typeof helpContent])}
+            </TabsContent>
+          ))}
+        </Tabs>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field
 from typing import List, Optional, Any
+from datetime import datetime, timezone
 from app.models.enums import EventType, Magnitude, Duration, Certainty, Direction
 
 class ParsedEvent(BaseModel):
@@ -86,6 +87,7 @@ class MacroSnapshot(BaseModel):
     gold: float = 2680.0
     us_10y: float = 4.42
     repo_rate: float = 6.50
+    timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
     # Aliases
     @property

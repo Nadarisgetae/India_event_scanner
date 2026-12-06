@@ -1,4 +1,4 @@
-import { useState, useEffect, ReactNode, createContext, useContext } from 'react';
+import { useState, useEffect, useCallback, ReactNode, createContext, useContext } from 'react';
 import { X, CheckCircle, AlertCircle, Info } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -23,14 +23,16 @@ const ToastContext = createContext<ToastContextType | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const addToast = (toast: Omit<Toast, 'id'>) => {
-    const id = Math.random().toString(36).slice(2, 9);
+  const addToast = useCallback((toast: Omit<Toast, 'id'>) => {
+    const id = typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2, 9);
     setToasts((prev) => [...prev, { ...toast, id }]);
-  };
+  }, []);
 
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
+  }, []);
 
   return (
     <ToastContext.Provider value={{ toasts, addToast, removeToast }}>
@@ -48,7 +50,7 @@ export function useToast() {
 
 function ToastContainer({ toasts, onRemove }: { toasts: Toast[]; onRemove: (id: string) => void }) {
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none" aria-live="polite" aria-label="Notifications">
+    <div className="no-print toast-container fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none" aria-live="polite" aria-label="Notifications">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onRemove={onRemove} />
       ))}
@@ -71,7 +73,7 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
     default: { icon: Info, bg: 'bg-surface border-border', text: 'text-text', iconColor: 'text-text-muted' },
   };
 
-  const config = typeConfig[toast.type];
+  const config = typeConfig[toast.type] ?? typeConfig.default;
 
   return (
     <div
@@ -88,25 +90,13 @@ function ToastItem({ toast, onRemove }: { toast: Toast; onRemove: (id: string) =
         {toast.message && <p className="text-sm opacity-90 mt-0.5">{toast.message}</p>}
       </div>
       <button
+        type="button"
         onClick={() => onRemove(toast.id)}
-        className="flex-shrink-0 p-1 rounded hover:bg-black/10 hover:bg-white/10 transition-colors opacity-70 hover:opacity-100"
+        className="flex-shrink-0 p-1 rounded hover:bg-black/10 dark:hover:bg-white/10 transition-colors opacity-70 hover:opacity-100"
         aria-label="Dismiss"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );
-}
-
-// Add keyframes via a style injection (or use CSS file)
-if (typeof document !== 'undefined') {
-  const style = document.createElement('style');
-  style.textContent = `
-    @keyframes slide-in-right {
-      from { opacity: 0; transform: translateX(100%); }
-      to { opacity: 1; transform: translateX(0); }
-    }
-    .animate-slide-in-right { animation: slide-in-right 0.3s ease-out; }
-  `;
-  document.head.appendChild(style);
 }

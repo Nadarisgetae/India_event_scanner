@@ -1,4 +1,4 @@
-import { Fragment, ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
 import { createPortal } from 'react-dom';
@@ -14,14 +14,23 @@ interface ModalProps {
 }
 
 export function Modal({ isOpen, onClose, title, description, children, size = 'md', showClose = true }: ModalProps) {
+  const baseId = useId();
+  const titleId = `${baseId}-modal-title`;
+  const descId = `${baseId}-modal-desc`;
+
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    }
-    return () => {
-      document.body.style.overflow = 'unset';
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
     };
-  }, [isOpen]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -34,7 +43,13 @@ export function Modal({ isOpen, onClose, title, description, children, size = 'm
   };
 
   const modalContent = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby={title ? 'modal-title' : undefined} aria-describedby={description ? 'modal-description' : undefined}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      aria-describedby={description ? descId : undefined}
+    >
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-sm animate-fade-in"
@@ -50,11 +65,12 @@ export function Modal({ isOpen, onClose, title, description, children, size = 'm
         {(title || showClose) && (
           <div className="flex items-start justify-between gap-4 p-5 border-b border-border">
             <div>
-              {title && <h2 id="modal-title" className="text-lg font-semibold text-text">{title}</h2>}
-              {description && <p id="modal-description" className="text-sm text-text-muted mt-1">{description}</p>}
+              {title && <h2 id={titleId} className="text-lg font-semibold text-text">{title}</h2>}
+              {description && <p id={descId} className="text-sm text-text-muted mt-1">{description}</p>}
             </div>
             {showClose && (
               <button
+                type="button"
                 onClick={onClose}
                 className="flex-shrink-0 p-1 rounded-full text-text-muted hover:text-text hover:bg-surface-2 transition-colors"
                 aria-label="Close modal"
@@ -90,10 +106,11 @@ export function ConfirmModal({ isOpen, onClose, onConfirm, title, message, confi
     <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
       <p className="text-text-muted mb-6">{message}</p>
       <div className="flex justify-end gap-3">
-        <button onClick={onClose} disabled={loading} className="px-4 py-2 text-sm font-medium rounded-md bg-surface-2 text-text hover:bg-surface border border-border transition-colors">
+        <button type="button" onClick={onClose} disabled={loading} className="px-4 py-2 text-sm font-medium rounded-md bg-surface-2 text-text hover:bg-surface border border-border transition-colors">
           {cancelLabel}
         </button>
         <button
+          type="button"
           onClick={onConfirm}
           disabled={loading}
           className={clsx('px-4 py-2 text-sm font-medium rounded-md transition-colors', variant === 'danger' ? 'bg-bucket-danger text-white hover:bg-bucket-danger/90' : 'bg-brand text-white hover:bg-brand-hover')}

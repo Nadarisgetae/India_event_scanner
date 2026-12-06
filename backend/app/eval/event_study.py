@@ -19,25 +19,39 @@ def calculate_car(
     stock_prices: pd.Series,
     benchmark_prices: pd.Series,
     event_idx: int,
-    windows: List[Tuple[int, int]] = [(0, 1), (0, 5), (0, 20)]
+    windows: Optional[List[Tuple[int, int]]] = None
 ) -> Dict[str, float]:
     """
     Computes Cumulative Abnormal Returns (CAR) across specified event windows.
-    Returns: dict of window name -> CAR percentage (e.g. {"CAR[0,+1]": -2.4, ...})
+    Aligns positional event_idx accurately against the underlying price series index.
     """
+    if windows is None:
+        windows = [(0, 1), (0, 5), (0, 20)]
+
     stock_ret = stock_prices.pct_change()
     bench_ret = benchmark_prices.pct_change()
-
     ar = calculate_abnormal_returns(stock_ret, bench_ret)
 
-    results = {}
-    n = len(ar)
+    results: Dict[str, float] = {}
+    price_n = len(stock_prices)
+    if price_n == 0 or event_idx < 0 or event_idx >= price_n or ar.empty:
+        for start_offset, end_offset in windows:
+            results[f"CAR[{start_offset:+d},{end_offset:+d}]"] = 0.0
+        return results
 
+    # Align by exact timestamp/label when possible, otherwise account for leading dropped NaN
+    event_label = stock_prices.index[event_idx]
+    if event_label in ar.index:
+        ar_pos = int(ar.index.get_loc(event_label))
+    else:
+        ar_pos = event_idx - 1
+
+    ar_n = len(ar)
     for start_offset, end_offset in windows:
-        w_start = event_idx + start_offset
-        w_end = min(event_idx + end_offset + 1, n)
+        w_start = max(0, ar_pos + start_offset)
+        w_end = min(ar_pos + end_offset + 1, ar_n)
 
-        if w_start < n and w_start < w_end:
+        if 0 <= w_start < w_end <= ar_n:
             window_ar = ar.iloc[w_start:w_end]
             car_val = float(window_ar.sum() * 100)
             results[f"CAR[{start_offset:+d},{end_offset:+d}]"] = round(car_val, 2)

@@ -1,4 +1,5 @@
 import { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { clsx } from 'clsx';
 import { FileText, Search, Inbox, BarChart2, AlertCircle, RefreshCw } from 'lucide-react';
 
@@ -63,9 +64,9 @@ export const EmptyStates = {
       title="No reports yet"
       description="Run your first analysis to see reports appear here."
       action={
-        <a href="/market" className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-md hover:bg-brand-hover transition-colors">
+        <Link to="/market" className="inline-flex items-center gap-2 px-4 py-2 bg-brand text-white rounded-md hover:bg-brand-hover transition-colors">
           Run Market Analysis
-        </a>
+        </Link>
       }
     />
   ),
@@ -86,15 +87,21 @@ export const EmptyStates = {
     />
   ),
 
-  noData: (context: string) => (
+  noData: (context: string, onRetry?: () => void) => (
     <EmptyState
       icon="charts"
       title="No data available"
       description={`Unable to load ${context}. Please try again later.`}
       action={
-        <button className="px-4 py-2 text-sm font-medium rounded-md border border-border bg-surface-2 hover:bg-surface transition-colors">
-          <RefreshCw className="h-4 w-4 mr-1" /> Retry
-        </button>
+        onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-md border border-border bg-surface-2 hover:bg-surface transition-colors"
+          >
+            <RefreshCw className="h-4 w-4" /> Retry
+          </button>
+        )
       }
     />
   ),
@@ -107,10 +114,11 @@ export const EmptyStates = {
       action={
         onRetry && (
           <button
+            type="button"
             onClick={onRetry}
-            className="px-4 py-2 text-sm font-medium rounded-md bg-brand text-white hover:bg-brand-hover transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium rounded-md bg-brand text-white hover:bg-brand-hover transition-colors"
           >
-            <RefreshCw className="h-4 w-4 mr-1" /> Try Again
+            <RefreshCw className="h-4 w-4" /> Try Again
           </button>
         )
       }

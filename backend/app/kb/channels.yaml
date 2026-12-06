@@ -1,37 +1,37 @@
 channels:
   - id: crude_oil
-    name: "Crude Oil & Energy"
-    description: "Global Brent/WTI crude prices affecting fuel, petrochemical feedstock, transport, and freight."
+    name: "Oil & Fuel Costs"
+    description: "Changes in global crude oil prices affecting petrol, diesel, airline fuel, transport, and factory bills."
   - id: currency_inr
-    name: "Currency / INR Exchange Rate"
-    description: "Rupee depreciation or appreciation against the USD affecting import costs and export competitiveness."
+    name: "Rupee vs. US Dollar Rate"
+    description: "Moves in the Indian Rupee against the US Dollar affecting import bills and money earned from overseas sales."
   - id: input_costs
-    name: "Raw Material & Input Costs"
-    description: "Direct industrial raw materials, metals, bulk chemicals, natural rubber, and packaging."
+    name: "Raw Material & Factory Costs"
+    description: "Costs of basic factory materials such as steel, chemicals, rubber, and packaging."
   - id: consumer_demand
-    name: "Domestic Consumer Demand"
-    description: "Urban discretionary and rural mass consumption trends, purchasing power, and disposable income."
+    name: "How People Spend Money"
+    description: "How much families in cities and villages spend on everyday groceries, shopping, travel, and vehicles."
   - id: export_competitiveness
-    name: "Export Competitiveness & Foreign Demand"
-    description: "Demand from US, Europe, and Asia for Indian software, pharma, textiles, and engineering goods."
+    name: "Foreign Demand for Indian Goods"
+    description: "Buying demand from the US, Europe, and Asia for Indian software, medicines, clothing, and machinery."
   - id: interest_rates
-    name: "Interest Rates & Monetary Policy"
-    description: "RBI Repo rate, systemic liquidity, borrowing spreads, cost of capital, and retail credit expansion."
+    name: "Loan & Interest Rates"
+    description: "RBI interest rates and bank charges for home loans, car loans, and business borrowing."
   - id: trade_tariffs
-    name: "Trade Policy, Tariffs & Duties"
-    description: "Import/export customs duties, reciprocal tariffs, anti-dumping measures, and free-trade agreements."
+    name: "Import/Export Taxes & Trade Rules"
+    description: "Border customs taxes, trade bans, duties, and trade deals between countries."
   - id: regulatory_compliance
-    name: "Regulatory & Environmental Policy"
-    description: "SEBI, RBI, US FDA inspections, pollution norms, PLI subsidies, and government price caps."
+    name: "Government Rules & Approvals"
+    description: "Decisions, safety checks, taxes, and rule updates from government bodies such as SEBI, RBI, or medicine regulators."
   - id: supply_chain
-    name: "Supply Chain & Logistics"
-    description: "Port congestion, shipping container freight rates, Red Sea / canal disruptions, and domestic rail/road logistics."
+    name: "Shipping & Delivery Routes"
+    description: "Port jams, sea shipping costs, global delivery delays, and domestic truck or rail transport."
   - id: commodity_prices
-    name: "Metals, Agro & Commodity Prices"
-    description: "Thermal coal, coking coal, steel, aluminum, copper, palm oil, and fertilizers."
+    name: "Metals, Coal & Farm Prices"
+    description: "Price swings in coal, steel, aluminum, palm oil, and farm supplies."
   - id: fiscal_subsidy
-    name: "Fiscal Spending & Subsidy Burden"
-    description: "Union Budget capex, fertilizer/food subsidies, excise tax adjustments, and sovereign deficit."
+    name: "Government Spending & Policy"
+    description: "Government budget plans, road and railway building, subsidies, and leadership stability."
   - id: substitution
-    name: "Substitution & Technology Transition"
-    description: "EV adoption, renewable power substitution, generative AI enterprise automation, and water-based coatings."
+    name: "New Technology & Clean Energy Shifts"
+    description: "People and businesses moving toward electric vehicles, solar power, AI tools, and digital apps."

@@ -1,3 +1,4 @@
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 from typing import List
@@ -16,10 +17,14 @@ class Settings(BaseSettings):
     OPENROUTER_DAILY_CAP_PER_KEY: int = 45
     OPENROUTER_MAX_RPM_PER_KEY: int = 15
     FREE_MODEL_PREFERENCE: str = (
+        "google/gemma-4-31b-it:free,"
+        "google/gemma-4-26b-a4b-it:free,"
+        "nvidia/nemotron-3.5-lightning:free,"
+        "nvidia/nemotron-3-ultra-550b-a55b:free,"
+        "openrouter/free,"
         "deepseek/deepseek-r1:free,"
         "meta-llama/llama-3.3-70b-instruct:free,"
-        "qwen/qwen-2.5-72b-instruct:free,"
-        "mistralai/mistral-7b-instruct:free"
+        "qwen/qwen-2.5-72b-instruct:free"
     )
 
     APP_REFERER: str = "http://localhost:5173"
@@ -31,6 +36,12 @@ class Settings(BaseSettings):
 
     HOST: str = "127.0.0.1"
     PORT: int = 8000
+
+    @model_validator(mode="after")
+    def _derive_sqlite_path(self):
+        if "SQLITE_PATH" not in self.model_fields_set:
+            self.SQLITE_PATH = str(Path(self.STORAGE_DIR) / "scanner.db")
+        return self
 
     @property
     def key_list(self) -> List[str]:

@@ -2,6 +2,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import __version__
+from app.config import settings
 from app.db import init_db
 from app.api.routes_market import router as market_router
 from app.api.routes_company import router as company_router
@@ -9,8 +11,6 @@ from app.api.routes_reports import router as reports_router
 from app.api.routes_knowledge import router as knowledge_router
 from app.api.routes_system import router as system_router
 from app.api.routes_ws import router as ws_router
-from app.api.routes_portfolio import router as portfolio_router
-from app.api.routes_filings import router as filings_router
 from app.data.scheduler import scheduler
 
 @asynccontextmanager
@@ -30,10 +30,21 @@ app = FastAPI(
 )
 
 # CORS Configuration for Frontend Integration
+_ALLOWED_ORIGINS = list(
+    dict.fromkeys([
+        settings.APP_REFERER,
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ])
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Allows Vite dev server on localhost:5173, 3000, etc.
-    allow_credentials=True,
+    allow_origins=_ALLOWED_ORIGINS,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -45,14 +56,12 @@ app.include_router(reports_router, prefix="/api/v1", tags=["Saved Reports"])
 app.include_router(knowledge_router, prefix="/api/v1", tags=["Knowledge Base & Universe"])
 app.include_router(system_router, prefix="/api/v1", tags=["System & Keys"])
 app.include_router(ws_router, prefix="/api/v1", tags=["Live WebSocket Streaming"])
-app.include_router(portfolio_router, prefix="/api/v1", tags=["Portfolio Stress-Testing"])
-app.include_router(filings_router, prefix="/api/v1", tags=["Exchange Filings Watcher"])
 
 @app.get("/")
 async def root():
     return {
         "app": "India Event-Impact Scanner",
-        "version": "2.4.0",
+        "version": __version__,
         "docs": "/docs",
         "health": "/api/v1/health"
     }

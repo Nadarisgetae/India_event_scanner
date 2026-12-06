@@ -1,5 +1,5 @@
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button } from '@/components';
-import { ArrowLeft, Home, Search, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, Home, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export function NotFound() {

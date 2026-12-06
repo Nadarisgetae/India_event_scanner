@@ -1,5 +1,5 @@
 import numpy as np
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 from app.models.company_report import MonteCarloSimulation, MonteCarloBin
 from app.models.profile import FinancialHealth, CompanyExposureProfile
 from app.models.event import ChannelImpact, Direction
@@ -8,8 +8,8 @@ from app.models.event import ChannelImpact, Direction
 class MonteCarloEngine:
     """
     Parametric Monte Carlo Simulator for corporate earnings resilience.
-    Simulates 10,000 paths of commodity price, FX, and demand shocks to project
-    the distribution of EBITDA contraction, Value-at-Risk (VaR), and debt covenant breach risk.
+    Simulates stochastic paths of commodity price, FX, and demand shocks to project
+    EBITDA drawdown, Value-at-Risk (VaR), and debt covenant breach risk.
     """
 
     def simulate_company_shock(
@@ -20,102 +20,139 @@ class MonteCarloEngine:
         channels: Optional[List[ChannelImpact]] = None,
         simulations_count: int = 10000,
     ) -> MonteCarloSimulation:
-        np.random.seed(42)  # Deterministic seed for reproducible testing
+        rng = np.random.default_rng(42)
 
-        # 1. Calibrate baseline parameters
-        # Default representative baseline for Indian large cap if specific statement missing
-        base_revenue = 25000.0  # ₹ Cr
+        # 1. Calibrate financial baseline (FinancialHealth.operating_margin is expressed as percentage, e.g., 18.0)
+        base_revenue = 25000.0  # INR Cr representative baseline
         operating_margin = 0.18
-        debt_to_equity = 0.45
-        current_ratio = 1.6
+        net_debt_ebitda = 1.0
 
         if financial_health:
-            if getattr(financial_health, "operating_margin", None) is not None and financial_health.operating_margin > 0:
-                operating_margin = financial_health.operating_margin / 100.0 if financial_health.operating_margin > 1.0 else financial_health.operating_margin
+            if getattr(financial_health, "operating_margin", None) is not None and financial_health.operating_margin != 0:
+                operating_margin = max(-0.5, min(0.85, float(financial_health.operating_margin) / 100.0))
             if getattr(financial_health, "net_debt_ebitda", None) is not None:
-                debt_to_equity = max(0.1, financial_health.net_debt_ebitda * 0.4)
+                net_debt_ebitda = float(financial_health.net_debt_ebitda)
 
-        base_ebitda = base_revenue * operating_margin
-        base_cogs = base_revenue * 0.58
-        base_opex = base_revenue - base_cogs - base_ebitda
-        total_debt = base_revenue * 0.35 * debt_to_equity
-        cash_reserves = total_debt * (0.6 / max(0.5, debt_to_equity))
-        annual_interest_expense = max(total_debt * 0.085, 50.0)  # ~8.5% cost of debt
+        base_ebitda = max(base_revenue * operating_margin, 100.0)
+        base_cogs = base_revenue * max(0.25, 0.72 - max(0.0, operating_margin))
+        base_opex = max(0.0, base_revenue - base_cogs - base_ebitda)
 
-        # 2. Determine shock parameters based on active macro channels
-        comm_shock_mean = 0.15
-        comm_shock_std = 0.06
-        fx_shock_mean = 0.03
-        fx_shock_std = 0.02
-        demand_shock_mean = -0.02
-        demand_shock_std = 0.03
+        debt_to_ebitda_gross = max(0.15, max(0.0, net_debt_ebitda) + 0.5)
+        total_debt = base_ebitda * debt_to_ebitda_gross
+        # Net-cash companies hold higher liquid reserves decoupled from gross debt
+        cash_reserves = max(base_revenue * 0.12, base_ebitda * max(0.4, 1.2 - net_debt_ebitda))
+        annual_interest_expense = max(total_debt * 0.085, 50.0)
+
+        # 2. Calibrate shock parameters from active macro channels (only activate matched channels)
+        comm_shock_mean = 0.0
+        comm_shock_std = 0.03
+        fx_shock_mean = 0.0
+        fx_shock_std = 0.015
+        demand_shock_mean = 0.0
+        demand_shock_std = 0.025
 
         if channels:
+            matched_any = False
             for ch in channels:
-                if "crude" in ch.channel_id.lower() or "commodity" in ch.channel_id.lower():
-                    factor = ch.severity * (1.0 if ch.direction == Direction.UP else -1.0)
-                    comm_shock_mean = factor * 0.22
-                    comm_shock_std = abs(factor) * 0.08 + 0.03
-                elif "rupee" in ch.channel_id.lower() or "fx" in ch.channel_id.lower():
-                    fx_shock_mean = ch.severity * 0.06
-                    fx_shock_std = 0.025
-                elif "inflation" in ch.channel_id.lower() or "rates" in ch.channel_id.lower():
-                    demand_shock_mean = -0.04 * ch.severity
+                ch_id = (getattr(ch, "channel_id", None) or getattr(ch, "channel", "") or "").lower()
+                sev = float(getattr(ch, "strength", 3) or 3) / 5.0
+                ch_dir = getattr(ch, "direction", Direction.NEUTRAL)
+                is_pos = ch_dir == Direction.POSITIVE
+                is_neg = ch_dir == Direction.NEGATIVE
 
-        # 3. Company elasticity from profile
-        pricing_power = 0.45  # Default ability to pass through 45% of cost increase
-        import_share = 0.40   # 40% of COGS imported/dollar-linked
+                if any(k in ch_id for k in ("crude", "commodity", "input_cost")):
+                    matched_any = True
+                    comm_shock_mean += sev * (-0.18 if is_pos else 0.18)
+                    comm_shock_std = max(comm_shock_std, abs(sev) * 0.07 + 0.03)
+                elif any(k in ch_id for k in ("rupee", "currency", "fx")):
+                    matched_any = True
+                    fx_shock_mean += sev * (-0.04 if is_pos else 0.05)
+                    fx_shock_std = max(fx_shock_std, 0.025)
+                elif any(k in ch_id for k in ("rate", "demand", "export", "tariff", "fiscal", "supply")):
+                    matched_any = True
+                    sign = 1.0 if is_pos else (-1.0 if is_neg else -0.3)
+                    demand_shock_mean += 0.04 * sev * sign
+                    demand_shock_std = max(demand_shock_std, 0.035)
+
+            if not matched_any:
+                comm_shock_mean = 0.08
+                demand_shock_mean = -0.02
+        else:
+            comm_shock_mean = 0.15
+            fx_shock_mean = 0.03
+            demand_shock_mean = -0.02
+
+        # 3. Company elasticity from profile (pricing power + directional commodity/FX sign)
+        pricing_power = 0.45
+        import_share = 0.35
+        export_revenue_fx_beta = 0.10
+        comm_revenue_beta = 0.0
 
         if profile:
-            exposures = getattr(profile, "exposures", []) or []
-            for exp in exposures:
-                ch_name = (getattr(exp, "channel_name", "") or "").lower()
-                if "cost" in ch_name or "crude" in ch_name:
-                    sens = abs(getattr(exp, "historical_sensitivity", 2.0))
-                    import_share = min(0.85, max(0.15, sens * 0.15))
+            pp_str = (getattr(profile, "pricing_power", "medium") or "medium").lower()
+            pricing_power = 0.72 if pp_str == "high" else (0.25 if pp_str == "low" else 0.45)
 
-        # 4. Generate 10,000 vectorized paths using NumPy
-        comm_shocks = np.random.normal(comm_shock_mean, comm_shock_std, size=simulations_count)
-        fx_shocks = np.random.normal(fx_shock_mean, fx_shock_std, size=simulations_count)
-        demand_shocks = np.random.normal(demand_shock_mean, demand_shock_std, size=simulations_count)
+            for exp in (getattr(profile, "exposures", []) or []):
+                cid = (getattr(exp, "channel_id", "") or getattr(exp, "channel_name", "") or "").lower()
+                sens = float(getattr(exp, "historical_sensitivity", 0.0) or 0.0)
+                if "crude" in cid or "commodity" in cid:
+                    if sens > 0:
+                        comm_revenue_beta = min(0.65, sens * 0.12)
+                        import_share = min(import_share, 0.15)
+                    else:
+                        import_share = max(import_share, min(0.85, abs(sens) * 0.15))
+                elif "input_cost" in cid:
+                    import_share = max(import_share, min(0.85, abs(sens) * 0.15))
+                elif "currency" in cid or "export" in cid:
+                    if sens > 0:
+                        export_revenue_fx_beta = max(export_revenue_fx_beta, min(0.60, sens * 0.12))
 
-        # Vectorized COGS shock
+        # 4. Generate N vectorized paths via thread-safe RNG
+        comm_shocks = rng.normal(comm_shock_mean, comm_shock_std, size=simulations_count)
+        fx_shocks = rng.normal(fx_shock_mean, fx_shock_std, size=simulations_count)
+        demand_shocks = rng.normal(demand_shock_mean, demand_shock_std, size=simulations_count)
+
         shocked_cogs = base_cogs * (1.0 + (import_share * comm_shocks) + (0.25 * fx_shocks))
         cost_inflation = (shocked_cogs - base_cogs) / base_cogs
 
-        # Revenue with price pass-through and volume elasticity
-        shocked_revenue = base_revenue * (1.0 + (pricing_power * cost_inflation) + demand_shocks)
+        shocked_revenue = base_revenue * (
+            1.0
+            + (pricing_power * cost_inflation)
+            + (comm_revenue_beta * comm_shocks)
+            + (export_revenue_fx_beta * fx_shocks)
+            + demand_shocks
+        )
 
-        # Shocked EBITDA and Margins
         shocked_ebitda = shocked_revenue - shocked_cogs - base_opex
         shocked_margin_pct = (shocked_ebitda / np.maximum(shocked_revenue, 1.0)) * 100.0
-
-        # Debt Service Coverage (DSCR / ICR)
         interest_coverage = shocked_ebitda / annual_interest_expense
 
-        # 5. Extract summary metrics
+        # 5. Summary statistics
         expected_ebitda = float(np.mean(shocked_ebitda))
         expected_margin = float(np.mean(shocked_margin_pct))
         base_margin = (base_ebitda / base_revenue) * 100.0
         margin_contraction_bps = int(round((base_margin - expected_margin) * 100.0))
 
-        # VaR percentiles
         ebitda_p5 = float(np.percentile(shocked_ebitda, 5))
         ebitda_p1 = float(np.percentile(shocked_ebitda, 1))
 
-        var_95_pct = float(max(0.0, (base_ebitda - ebitda_p5) / base_ebitda * 100.0))
-        var_99_pct = float(max(0.0, (base_ebitda - ebitda_p1) / base_ebitda * 100.0))
+        ebitda_drawdown_p5 = max(0.0, base_ebitda - ebitda_p5)
+        ebitda_drawdown_p1 = max(0.0, base_ebitda - ebitda_p1)
+        var_95_pct = float(ebitda_drawdown_p5 / base_ebitda * 100.0)
+        var_99_pct = float(ebitda_drawdown_p1 / base_ebitda * 100.0)
 
         prob_negative_ebitda = float(np.mean(shocked_ebitda < 0) * 100.0)
         prob_covenant_breach = float(np.mean(interest_coverage < 1.5) * 100.0)
 
         ic_base = base_ebitda / annual_interest_expense
-        ic_p5 = max(0.1, ebitda_p5 / annual_interest_expense)
+        ic_p5 = ebitda_p5 / annual_interest_expense
 
-        monthly_opex_burn = (base_opex + annual_interest_expense) / 12.0
-        cash_runway_p5 = round(float(cash_reserves / max(1.0, monthly_opex_burn)), 1)
+        # Dynamic cash runway factoring stressed P5 cash burn
+        p5_net_annual_burn = max((annual_interest_expense - ebitda_p5), (base_opex + annual_interest_expense) * 0.25)
+        monthly_burn_p5 = p5_net_annual_burn / 12.0
+        cash_runway_p5 = round(float(cash_reserves / max(1.0, monthly_burn_p5)), 1)
 
-        # 6. Build 12 histogram distribution bins for Recharts
+        # 6. Build histogram bins
         counts, bin_edges = np.histogram(shocked_margin_pct, bins=12)
         distribution_bins: List[MonteCarloBin] = []
         for i in range(len(counts)):
@@ -130,13 +167,17 @@ class MonteCarloEngine:
                 probability_pct=round(prob, 2)
             ))
 
-        # 7. Interpretation summary
+        margin_verb = (
+            f"contracts by {margin_contraction_bps} bps"
+            if margin_contraction_bps >= 0
+            else f"expands by {abs(margin_contraction_bps)} bps"
+        )
         interpretation = (
-            f"Under 10,000 simulated shock paths, {symbol}'s expected EBITDA margin contracts by "
-            f"{margin_contraction_bps} bps (from {round(base_margin, 1)}% to {round(expected_margin, 1)}%). "
+            f"Under {simulations_count:,} simulated shock paths, {symbol}'s expected EBITDA margin {margin_verb} "
+            f"(from {round(base_margin, 1)}% to {round(expected_margin, 1)}%). "
             f"Value-at-Risk at 95% confidence indicates a maximum EBITDA drawdown of {round(var_95_pct, 1)}% "
-            f"(₹{round(base_ebitda - ebitda_p5, 1)} Cr). Probability of debt covenant breach (ICR < 1.5x) is "
-            f"{round(prob_covenant_breach, 1)}% with an estimated {cash_runway_p5} months of liquidity buffer."
+            f"(₹{round(ebitda_drawdown_p5, 1)} Cr). Probability of debt covenant breach (ICR < 1.5x) is "
+            f"{round(prob_covenant_breach, 1)}% with an estimated {cash_runway_p5} months of P5 liquidity runway."
         )
 
         return MonteCarloSimulation(
@@ -146,8 +187,8 @@ class MonteCarloEngine:
             base_margin_pct=round(base_margin, 2),
             expected_margin_pct=round(expected_margin, 2),
             margin_contraction_bps=margin_contraction_bps,
-            ebitda_drawdown_p5_cr=round(ebitda_p5, 1),
-            ebitda_drawdown_p1_cr=round(ebitda_p1, 1),
+            ebitda_drawdown_p5_cr=round(ebitda_drawdown_p5, 1),
+            ebitda_drawdown_p1_cr=round(ebitda_drawdown_p1, 1),
             var_95_drawdown_pct=round(var_95_pct, 2),
             var_99_drawdown_pct=round(var_99_pct, 2),
             prob_negative_ebitda_pct=round(prob_negative_ebitda, 2),

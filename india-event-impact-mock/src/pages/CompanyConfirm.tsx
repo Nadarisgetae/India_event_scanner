@@ -1,46 +1,106 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, ChannelChip, Skeleton } from '@/components';
-import { ArrowLeft, Loader2, Edit, CheckCircle, AlertTriangle, Building2, Shield, Zap } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, ChannelChip, Skeleton, Chip } from '@/components';
+import { ArrowLeft, Building2, Shield, Zap, AlertCircle, Cpu, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '@/api/mockApi';
-import type { UniverseCompany, ExposureProfile } from '@/types';
+import { apiClient } from '@/api/client';
+import { getCompanyDraft, saveCompanyDraft } from '@/utils/storage';
+import type { UniverseCompany, ChannelImpact, ParsedEvent } from '@/types';
 
 export function CompanyConfirm() {
   const navigate = useNavigate();
-  const symbol = sessionStorage.getItem('mockCompany') || 'ASIANPAINT';
-  const eventText = sessionStorage.getItem('mockCompanyEvent') || 'Crude oil spikes to $110/bbl on Middle East supply disruption';
-  const depth = (sessionStorage.getItem('mockDepth') as 'quick' | 'standard' | 'deep') || 'standard';
+  const draft = getCompanyDraft();
+
+  const symbol = draft?.symbol || '';
+  const eventText = draft?.eventText || '';
+  const depth = draft?.depth || 'standard';
 
   const [company, setCompany] = useState<UniverseCompany | null>(null);
-  const [profile, setProfile] = useState<ExposureProfile | null>(null);
-  const [scenarioId, setScenarioId] = useState<string>('MB-1');
-  const [isFallback, setIsFallback] = useState<boolean>(false);
+  const [profile, setProfile] = useState<any>(null);
+  const [ratios, setRatios] = useState<any>(null);
+  const [parsedEvent, setParsedEvent] = useState<ParsedEvent | null>(draft?.parsedEvent || null);
+  const [channels, setChannels] = useState<ChannelImpact[]>(draft?.channels || []);
+  const [intersecting, setIntersecting] = useState<any[]>([]);
+  const [untouched, setUntouched] = useState<any[]>([]);
+  const [parseSource, setParseSource] = useState<string>(draft?.parseSource || 'deterministic_kb');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
+    let active = true;
+    if (!symbol || !eventText) {
+      navigate('/company');
+      return;
+    }
+
     const init = async () => {
       setLoading(true);
-      const [compData, profData, matchedId] = await Promise.all([
-        mockApi.getCompany(symbol),
-        mockApi.getExposureProfile(symbol),
-        mockApi.matchCompanyScenario(symbol, eventText),
-      ]);
+      setError(null);
+      try {
+        const [compData, ratiosData, parseRes] = await Promise.all([
+          apiClient.fetchCompany(symbol),
+          apiClient.fetchCompanyRatios(symbol),
+          apiClient.parseEvent({ event_text: eventText, category: 'macro', symbol }),
+        ]);
 
-      setCompany(compData);
-      setProfile(profData);
-      setScenarioId(matchedId);
-      setIsFallback(!['MB-1', 'MB-2', 'MB-3', 'MB-4'].includes(matchedId));
-      setLoading(false);
+        if (!active) return;
+        setCompany(compData);
+        setRatios(ratiosData);
+        setProfile(parseRes.company_profile);
+        setParsedEvent(parseRes.parsed_event);
+        setChannels(parseRes.channels || []);
+        setIntersecting(parseRes.intersecting_channels || []);
+        setUntouched(parseRes.untouched_channels || []);
+        setParseSource(parseRes.parse_source || 'deterministic_kb');
+
+        saveCompanyDraft({
+          symbol,
+          eventText,
+          depth,
+          parsedEvent: parseRes.parsed_event,
+          channels: parseRes.channels || [],
+          parseSource: parseRes.parse_source,
+        });
+      } catch (err: any) {
+        if (active) setError(err.message || 'Failed to load company confirmation data from FastAPI.');
+      } finally {
+        if (active) setLoading(false);
+      }
     };
     init();
+    return () => {
+      active = false;
+    };
   }, [symbol, eventText]);
 
-  const handleRun = () => {
-    sessionStorage.setItem('mockCompanyScenario', scenarioId);
-    sessionStorage.setItem('mockCompany', symbol);
-    sessionStorage.setItem('mockCompanyEvent', eventText);
-    sessionStorage.setItem('mockDepth', depth);
-    navigate('/company/run');
+  const handleRun = async () => {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await apiClient.runCompanyAnalysis({
+        symbol,
+        event_text: eventText,
+        category: 'macro',
+        depth,
+        synchronous: false,
+        parsed_event_override: parsedEvent,
+        channels_override: channels,
+      });
+      saveCompanyDraft({
+        symbol,
+        eventText,
+        depth,
+        parsedEvent,
+        channels,
+        parseSource,
+        activeRunId: res.run_id,
+      });
+      navigate(`/company/run/${encodeURIComponent(res.run_id)}`);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Failed to launch live corporate analysis on backend.');
+      setSubmitting(false);
+    }
   };
 
   if (loading) {
@@ -53,44 +113,38 @@ export function CompanyConfirm() {
     );
   }
 
-  // Active channels inferred from profile tags and scenario
-  const channels = [
-    { name: 'Input Costs (Raw Materials)', strength: 5 as const, direction: 'negative' as const },
-    { name: 'Pricing Power & Margins', strength: 4 as const, direction: 'positive' as const },
-    { name: 'Currency / INR Fluctuation', strength: 3 as const, direction: 'negative' as const },
-    { name: 'Consumer Demand & Elasticity', strength: 2 as const, direction: 'negative' as const },
-  ];
+  if (error) {
+    return (
+      <div className="max-w-3xl mx-auto py-12 space-y-4">
+        <div className="flex items-start gap-2.5 p-4 rounded-lg bg-bucket-danger-bg border border-bucket-danger-border text-bucket-danger text-sm">
+          <AlertCircle className="h-5 w-5 flex-shrink-0" />
+          <span>{error}</span>
+        </div>
+        <Button variant="outline" onClick={() => navigate('/company')}>Back to Company Input</Button>
+      </div>
+    );
+  }
 
-  const untouchedChannels = [
-    { name: 'Direct Regulatory Mandates', strength: 1 as const, direction: 'neutral' as const },
-    { name: 'Trade / Tariffs Barrier', strength: 1 as const, direction: 'neutral' as const },
-  ];
+  const fh = ratios?.financial_health || profile?.financial_health || {};
+  const rb = ratios?.resilience_breakdown || {};
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 pb-12">
-      <div className="flex items-center gap-4 mb-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/company')} aria-label="Go back">
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="text-display text-2xl font-bold text-text">Confirm Company Analysis</h1>
-          <p className="text-text-muted">Review company exposure intersection and analysis settings</p>
-        </div>
-      </div>
-
-      {isFallback && (
-        <Card variant="outlined" padding="md" className="bg-bucket-neutral-bg border-bucket-neutral-border">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-bucket-neutral flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-text text-sm">Dynamic Scenario Synthesis (Template Mode)</p>
-              <p className="text-xs text-text-muted mt-0.5">
-                No pre-computed static scenario matched "{eventText}". The system will generate a contextual 15-section Company Deep Dive plan calibrated for <strong>{company?.name || symbol}</strong>.
-              </p>
-            </div>
+      <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => navigate('/company')} aria-label="Go back">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <div>
+            <h1 className="text-display text-2xl font-bold text-text">Confirm Company Stress-Test</h1>
+            <p className="text-text-muted">Live balance-sheet metrics and channel intersection before running Mode B</p>
           </div>
-        </Card>
-      )}
+        </div>
+        <Badge variant="subtle" className="bg-brand-light text-brand gap-1.5">
+          <Cpu className="h-3.5 w-3.5" />
+          {parseSource === 'llm' ? 'OpenRouter LLM Parse' : 'Deterministic Indian KB Parse'}
+        </Badge>
+      </div>
 
       {/* Company Snapshot */}
       <Card variant="default" padding="lg">
@@ -99,116 +153,135 @@ export function CompanyConfirm() {
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-brand" />
-                {company?.name || symbol} ({symbol})
+                {company?.name || profile?.company_name || symbol}
+                <span className="font-mono text-sm text-text-muted">({symbol})</span>
               </CardTitle>
-              <CardDescription>{company?.sector} · Market Cap: {company?.market_cap_bucket.toUpperCase()}</CardDescription>
+              <CardDescription>{company?.sector || profile?.sector}</CardDescription>
             </div>
-            <Badge variant="subtle" size="md" className="bg-brand-light text-brand font-mono">
-              {scenarioId}
+            <Badge variant="subtle" className="bg-brand-light text-brand">
+              Resilience: {Math.round(fh.resilience_score ?? rb.resilience_score ?? 65)}/100 ({rb.grade || 'B'})
             </Badge>
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3 text-sm">
-            <div>
-              <p className="text-text-muted font-medium mb-1">Revenue Breakdown</p>
-              {profile?.revenue_mix ? (
-                <div className="space-y-1">
-                  {Object.entries(profile.revenue_mix).map(([seg, pct]) => (
-                    <div key={seg} className="flex justify-between text-xs">
-                      <span className="text-text-muted truncate max-w-[120px]">{seg}:</span>
-                      <span className="font-mono font-semibold">{pct}%</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-text-muted">Core operations: 80% · Ancillary: 20%</p>
-              )}
-            </div>
-
-            <div>
-              <p className="text-text-muted font-medium mb-1">Exposure Profile</p>
-              <div className="flex flex-wrap gap-1 mt-1">
-                {(profile?.exposure_tags || company?.tags || ['Input Cost Sensitive', 'Domestic Focused']).slice(0, 3).map((tag, idx) => (
-                  <Badge key={idx} variant="subtle" size="sm" className="text-[10px]">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <p className="text-text-muted font-medium mb-1">Resilience Band</p>
-              <div className="flex items-center gap-2 mt-1">
-                <Shield className="h-4 w-4 text-bucket-positive" />
-                <span className="font-bold text-bucket-positive capitalize">
-                  {company?.resilience_band || 'High'} Resilience
-                </span>
-              </div>
-            </div>
+        <CardContent className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+          <div className="p-3 bg-surface-2 rounded-lg">
+            <p className="text-xs text-text-muted">Net Debt / EBITDA</p>
+            <p className="font-mono font-bold text-text mt-0.5">{Number(fh.net_debt_ebitda ?? 1.0).toFixed(2)}x</p>
+          </div>
+          <div className="p-3 bg-surface-2 rounded-lg">
+            <p className="text-xs text-text-muted">Interest Coverage</p>
+            <p className="font-mono font-bold text-text mt-0.5">{Number(fh.interest_coverage ?? 8.0).toFixed(1)}x</p>
+          </div>
+          <div className="p-3 bg-surface-2 rounded-lg">
+            <p className="text-xs text-text-muted">Operating Margin</p>
+            <p className="font-mono font-bold text-text mt-0.5">{Number(fh.operating_margin ?? 18.0).toFixed(1)}%</p>
+          </div>
+          <div className="p-3 bg-surface-2 rounded-lg">
+            <p className="text-xs text-text-muted">Pricing Power</p>
+            <p className="font-semibold capitalize text-text mt-0.5">{profile?.pricing_power || 'medium'}</p>
           </div>
         </CardContent>
       </Card>
 
-      {/* Event + Transmission Channels */}
+      {/* Parsed Event */}
       <Card variant="default" padding="lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-brand" />
-            Event Transmission & Exposure Intersection
+            Parsed Event Context
           </CardTitle>
+          <CardDescription>{parsedEvent?.headline || eventText}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="p-3.5 bg-surface-2 rounded-lg border border-border">
-            <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-1">Event Prompt</p>
-            <p className="text-text font-medium text-sm leading-relaxed">{eventText}</p>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            <Chip variant="outline">Type: {(parsedEvent?.event_type || 'other').replace('_', ' ')}</Chip>
+            <Chip variant="outline">Magnitude: {parsedEvent?.magnitude || 'medium'}</Chip>
+            <Chip variant="outline">Direction: {parsedEvent?.direction_for_india || 'mixed'}</Chip>
           </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted mb-2.5">
-              Active Transmission Channels Touching This Company
-            </label>
-            <div className="flex flex-wrap gap-2.5">
-              {channels.map((ch, i) => (
-                <ChannelChip key={i} channel={ch.name} strength={ch.strength} direction={ch.direction} />
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-text-muted mb-2.5">
-              Channels Without Material Direct Impact
-            </label>
-            <div className="flex flex-wrap gap-2.5">
-              {untouchedChannels.map((ch, i) => (
-                <ChannelChip key={i} channel={ch.name} strength={ch.strength} direction={ch.direction} active={false} />
-              ))}
-            </div>
+          <div className="flex flex-wrap gap-2">
+            {channels.map((ch, idx) => (
+              <ChannelChip
+                key={idx}
+                channel={ch.channel || ch.name || ''}
+                strength={Math.max(1, Math.min(5, Math.round(ch.strength || 3))) as 1 | 2 | 3 | 4 | 5}
+                direction={ch.direction}
+              />
+            ))}
           </div>
         </CardContent>
       </Card>
 
-      {/* Confirmation & Run CTA */}
-      <Card variant="outlined" padding="md" className="bg-brand-light/30 border-brand/20">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      {/* Channel Intersection */}
+      <Card variant="default" padding="lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="h-5 w-5 text-brand" />
+            Company-Specific Channel Intersection
+          </CardTitle>
+          <CardDescription>Computed dynamically from {profile?.sector || 'sector'} sensitivity priors</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
           <div>
-            <p className="font-semibold text-text">Ready to run Company Deep Dive</p>
-            <p className="text-xs text-text-muted mt-0.5">
-              Depth: <span className="capitalize font-medium text-text">{depth}</span> · Pipeline: 9 steps · Generates Defend & Capitalize Action Items
+            <p className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-2">
+              Directly Impacted Exposures ({intersecting.length})
             </p>
+            {intersecting.length > 0 ? (
+              <div className="space-y-2">
+                {intersecting.map((exp: any, i: number) => (
+                  <div key={i} className="p-3 rounded-lg bg-surface-2 border border-border flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium text-text">{exp.channel_name}</p>
+                      <p className="text-xs text-text-muted mt-0.5">{exp.description}</p>
+                    </div>
+                    <Badge variant="subtle" size="sm">Sens: {exp.historical_sensitivity > 0 ? '+' : ''}{exp.historical_sensitivity}</Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-text-muted">Event transmits primarily through indirect macro-demand and cost linkages for {symbol}.</p>
+            )}
           </div>
-          <Button size="lg" onClick={handleRun} className="font-semibold">
-            Looks Right — Run Deep Dive
-            <CheckCircle className="h-4 w-4 ml-1.5" />
-          </Button>
-        </div>
+
+          {untouched.length > 0 && (
+            <div className="pt-2 border-t border-border">
+              <p className="text-xs font-semibold uppercase tracking-wider text-text-muted mb-2">
+                Other Tracked Exposures ({untouched.length})
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {untouched.map((exp: any, i: number) => (
+                  <Chip key={i} variant="outline">{exp.channel_name}</Chip>
+                ))}
+              </div>
+            </div>
+          )}
+        </CardContent>
       </Card>
 
-      <div className="flex gap-3">
-        <Button variant="outline" onClick={() => navigate('/company')}>
-          <Edit className="h-4 w-4" /> Edit Inputs
-        </Button>
-      </div>
+      <Card variant="outlined" padding="md" className="bg-brand-light/30 border-brand/20">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <p className="font-medium text-text">Launch Live Mode B + Monte Carlo Stress Test</p>
+              <p className="text-sm text-text-muted">Depth: {depth} · Streams real-time steps via WebSocket</p>
+            </div>
+            <Button size="lg" onClick={handleRun} disabled={submitting}>
+              {submitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" /> Launching Deep-Dive...
+                </>
+              ) : (
+                'Run Corporate Deep-Dive'
+              )}
+            </Button>
+          </div>
+          {submitError && (
+            <div className="flex items-start gap-2 p-3 rounded-lg bg-bucket-danger-bg border border-bucket-danger-border text-bucket-danger text-xs">
+              <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

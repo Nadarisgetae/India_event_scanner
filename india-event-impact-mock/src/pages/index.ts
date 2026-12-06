@@ -15,7 +15,5 @@ export { CompanyProfile } from './CompanyProfile';
 export { Settings } from './Settings';
 export { DataStatus } from './DataStatus';
 export { Help } from './Help';
-export { PortfolioStress } from './PortfolioStress';
-export { ExchangeFilings } from './ExchangeFilings';
 export { StyleGuide } from './StyleGuide';
 export { NotFound } from './NotFound';

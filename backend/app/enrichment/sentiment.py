@@ -1,3 +1,4 @@
+import re
 from typing import List, Dict, Any, Optional
 from app.data.news import NewsManager
 
@@ -41,9 +42,10 @@ async def extract_sector_or_company_sentiment(
     headlines = []
     for item in items:
         text = f"{item.title} {item.summary}".lower()
+        tokens = set(re.findall(r"\b[a-z]+\b", text))
         headlines.append(item.title)
-        pos_count = sum(1 for w in positive_words if w in text)
-        neg_count = sum(1 for w in negative_words if w in text)
+        pos_count = sum(1 for w in positive_words if w in tokens)
+        neg_count = sum(1 for w in negative_words if w in tokens)
         diff = pos_count - neg_count
         score = max(min(diff * 0.25, 1.0), -1.0)
         scores.append(score)

@@ -1,15 +1,14 @@
 import argparse
 import asyncio
-import json
 import sys
-from typing import Optional
 
-from app.db import init_db, get_reports, get_report_by_id
+from app.config import settings
+from app.db import init_db, get_reports, save_report
 from app.engines.mode_a import ModeAEngine
 from app.engines.mode_b import ModeBEngine
 from app.gateway.key_pool import key_pool
 from app.eval.run_backtest import run_historical_backtest
-from app.models.enums import TimeHorizon, DepthMode
+from app.models.enums import DepthMode
 
 
 def print_banner():
@@ -36,6 +35,13 @@ async def run_market_cli(event_text: str, depth: str):
         depth=depth_enum,
         stream_callback=stream_cb
     )
+    await save_report(
+        report_id=report.id,
+        report_type="market",
+        title=report.title,
+        data_json=report.model_dump_json(),
+        depth=depth,
+    )
 
     print("\n-------------------------------------------------------------------")
     print(f"VERDICT: {report.verdict.get('overall_bias', 'Neutral').upper()}")
@@ -47,7 +53,7 @@ async def run_market_cli(event_text: str, depth: str):
     print("TOP IMPACTED SECTORS:")
     for s in report.sectors[:3]:
         print(f"  [-] {s.sector:<22} Score: {s.score:+0.1f} | Reason: {s.reason}")
-    for s in report.sectors[-3:]:
+    for s in reversed(report.sectors[-3:]):
         print(f"  [+] {s.sector:<22} Score: {s.score:+0.1f} | Reason: {s.reason}")
 
     print("\nREPRESENTATIVE COMPANIES:")
@@ -60,7 +66,7 @@ async def run_market_cli(event_text: str, depth: str):
 
 async def run_company_cli(symbol: str, event_text: str, depth: str):
     await init_db()
-    clean_symbol = symbol.upper().replace(".NS", "")
+    clean_symbol = symbol.strip().upper().replace(".NS", "").replace(".BO", "")
     print(f"\n[CLI] Running Mode B Company Strategy for: {clean_symbol} on \"{event_text}\"...\n")
 
     def stream_cb(step):
@@ -74,6 +80,14 @@ async def run_company_cli(symbol: str, event_text: str, depth: str):
         event_text=event_text,
         depth=depth_enum,
         stream_callback=stream_cb
+    )
+    await save_report(
+        report_id=report.id,
+        report_type="company",
+        title=f"Company Strategy: {clean_symbol} - {report.event.title}",
+        symbol=clean_symbol,
+        data_json=report.model_dump_json(),
+        depth=depth,
     )
 
     print("\n-------------------------------------------------------------------")
@@ -108,8 +122,12 @@ async def run_keys_cli():
     for k in stats:
         cd_sec = k.get('cooldown_seconds', 0)
         cooldown = f"COOLDOWN ({cd_sec}s remaining)" if cd_sec > 0 else "READY"
-        dead = "DEAD" if k.get('is_dead') else "HEALTHY"
-        print(f"  * {k['alias']:<10} | Used Today: {k['used_today']}/{k.get('cap', 500)} | RPM: {k.get('rpm_used', 0)}/15 | Status: {k['status'].upper()} / {cooldown}")
+        cap = k.get('cap', settings.OPENROUTER_DAILY_CAP_PER_KEY)
+        print(
+            f"  * {k['alias']:<10} | Used Today: {k['used_today']}/{cap} | "
+            f"RPM: {k.get('rpm_used', 0)}/{settings.OPENROUTER_MAX_RPM_PER_KEY} | "
+            f"Status: {k['status'].upper()} / {cooldown}"
+        )
     print("-------------------------------------------------\n")
 
 
@@ -125,6 +143,7 @@ async def run_reports_cli():
 
 
 async def run_backtest_cli():
+    await init_db()
     print("\n[CLI] Launching 40-Event Historical Back-Testing Harness...\n")
     res = await run_historical_backtest()
     print("\n---------------- BACK-TEST RESULTS ----------------")

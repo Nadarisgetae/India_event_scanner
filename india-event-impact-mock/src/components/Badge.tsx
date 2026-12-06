@@ -92,7 +92,7 @@ interface BucketBadgeProps {
 }
 
 export function BucketBadge({ bucket, size = 'md', showIcon = true, showLabel = true, className }: BucketBadgeProps) {
-  const config = bucketConfig[bucket];
+  const config = bucketConfig[bucket] ?? bucketConfig.neutral;
   const sizeStyles = {
     sm: 'px-2 py-0.5 text-xs gap-1',
     md: 'px-2.5 py-1 text-sm gap-1.5',
@@ -114,7 +114,7 @@ export function BucketBadge({ bucket, size = 'md', showIcon = true, showLabel = 
 
 // Bucket dot only (for inline use in tables, rows, etc.)
 export function BucketDot({ bucket, size = 'md' }: { bucket: BucketType; size?: 'sm' | 'md' | 'lg' }) {
-  const config = bucketConfig[bucket];
+  const config = bucketConfig[bucket] ?? bucketConfig.neutral;
   const dotSizes = {
     sm: 'h-1.5 w-1.5',
     md: 'h-2 w-2',
@@ -139,7 +139,7 @@ interface ConfidenceBadgeProps {
 }
 
 export function ConfidenceBadge({ level, size = 'md', className }: ConfidenceBadgeProps) {
-  const config = confidenceConfig[level];
+  const config = confidenceConfig[level] ?? confidenceConfig.medium;
   const sizeStyles = {
     sm: 'px-2 py-0.5 text-xs',
     md: 'px-2.5 py-1 text-sm',

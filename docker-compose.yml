@@ -10,9 +10,10 @@ services:
       - "8000:8000"
     environment:
       - APP_ENV=production
-      - SQLITE_PATH=/app/storage/event_scanner.db
+      - SQLITE_PATH=/app/storage/scanner.db
       - STORAGE_DIR=/app/storage
-      - DEFAULT_MODEL=meta-llama/llama-3.3-70b-instruct:free
+      - FREE_MODEL_PREFERENCE=meta-llama/llama-3.3-70b-instruct:free
+      - OPENROUTER_KEYS=${OPENROUTER_KEYS:-}
     volumes:
       - ./backend/storage:/app/storage
     restart: unless-stopped

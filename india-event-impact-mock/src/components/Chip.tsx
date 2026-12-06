@@ -34,7 +34,10 @@ export const Chip = forwardRef<HTMLSpanElement, ChipProps>(
           <button
             type="button"
             onClick={onRemove}
-            className={clsx('flex-shrink-0 p-0.5 rounded-full hover:bg-black/10 hover:bg-white/10 transition-colors', size === 'sm' && 'h-4 w-4', 'h-5 w-5')}
+            className={clsx(
+              'flex-shrink-0 inline-flex items-center justify-center p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors',
+              size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
+            )}
             aria-label="Remove"
           >
             <X className="h-3 w-3" aria-hidden="true" />
@@ -52,7 +55,7 @@ interface ChannelChipProps {
   channel: string;
   strength: 1 | 2 | 3 | 4 | 5;
   active?: boolean;
-  direction?: 'positive' | 'negative' | 'neutral';
+  direction?: 'positive' | 'negative' | 'neutral' | 'mixed';
   className?: string;
 }
 
@@ -60,24 +63,32 @@ export function ChannelChip({ channel, strength, active = true, direction = 'neu
   const directionColors = {
     positive: 'text-bucket-positive',
     negative: 'text-bucket-danger',
+    mixed: 'text-bucket-negative',
     neutral: 'text-text-muted',
+  };
+  const dotBgColors = {
+    positive: 'bg-bucket-positive',
+    negative: 'bg-bucket-danger',
+    mixed: 'bg-bucket-negative',
+    neutral: 'bg-text-muted',
   };
   const bgColors = {
     positive: 'bg-bucket-positive-bg border-bucket-positive-border',
     negative: 'bg-bucket-danger-bg border-bucket-danger-border',
+    mixed: 'bg-bucket-negative-bg border-bucket-negative-border',
     neutral: 'bg-surface-2 border-border',
   };
 
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-full border', bgColors[direction], directionColors[direction], className)}>
-      <span className="truncate max-w-[140px]">{channel}</span>
+    <span className={clsx('inline-flex items-center gap-1.5 px-2.5 py-1 text-sm font-medium rounded-full border', bgColors[direction] ?? bgColors.neutral, directionColors[direction] ?? directionColors.neutral, className)}>
+      <span className="truncate max-w-[240px]">{channel}</span>
       <span className="flex items-center gap-0.5" aria-label={`Strength: ${strength} out of 5`}>
         {[1, 2, 3, 4, 5].map((level) => (
           <span
             key={level}
             className={clsx(
-              'h-1.5 w-1.5 rounded transition-colors',
-              level <= strength ? directionColors[direction] : 'bg-border'
+              'h-1.5 w-1.5 rounded-full transition-colors',
+              level <= strength ? (dotBgColors[direction] ?? dotBgColors.neutral) : 'bg-border'
             )}
             aria-hidden="true"
           />

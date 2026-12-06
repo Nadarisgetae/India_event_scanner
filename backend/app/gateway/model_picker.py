@@ -4,6 +4,19 @@ import httpx
 from typing import List, Dict, Optional
 from app.config import settings
 
+_BUILTIN_FREE_PRIORITY = [
+    "openrouter/free",
+    "nvidia/nemotron-3.5-lightning:free",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "qwen/qwen-2.5-72b-instruct:free",
+    "deepseek/deepseek-r1:free",
+]
+
+
 class ModelPicker:
     def __init__(self):
         self.lock = asyncio.Lock()
@@ -29,11 +42,23 @@ class ModelPicker:
                 # Fallback to configured preferences if fetch returned empty
                 candidates = [m for m in settings.model_preferences if m not in self.banned_models]
 
-            # Sort by user preference index, then lowest penalty
+            # Filter out known experimental, stealth, audio, or tiny test endpoints when real instruct models exist
+            filtered = [
+                m for m in candidates
+                if not any(bad in m.lower() for bad in ("stealth/", "~", "lyria", "scaledown/", "particle-ai/", "recursive/", "liquid/lfm"))
+            ]
+            if filtered:
+                candidates = filtered
+
+            combined_prefs = list(dict.fromkeys(settings.model_preferences + _BUILTIN_FREE_PRIORITY))
+
+            # Sort by user preference + curated live free-tier priority, then lowest penalty
             def sort_key(model_name: str):
                 pref_score = 999
-                for i, pref in enumerate(settings.model_preferences):
-                    if pref.lower() in model_name.lower() or model_name.lower().startswith(pref.split(':')[0].lower()):
+                m_low = model_name.lower()
+                for i, pref in enumerate(combined_prefs):
+                    p_low = pref.lower()
+                    if p_low == m_low or p_low in m_low or m_low.startswith(p_low.split(':')[0]):
                         pref_score = i
                         break
                 penalty = self.model_penalties.get(model_name, 0)
@@ -44,25 +69,36 @@ class ModelPicker:
 
     async def _fetch_catalogue(self):
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
                 r = await client.get("https://openrouter.ai/api/v1/models")
                 if r.status_code == 200:
                     data = r.json()
                     free_list = []
                     for m in data.get("data", []):
-                        pricing = m.get("pricing", {})
-                        p_prompt = str(pricing.get("prompt", "1"))
-                        p_compl = str(pricing.get("completion", "1"))
+                        pricing = m.get("pricing", {}) or {}
                         m_id = m.get("id", "")
-                        if p_prompt in ("0", "0.0") and p_compl in ("0", "0.0") or m_id.endswith(":free"):
+                        if not m_id:
+                            continue
+                        arch = m.get("architecture", {}) or {}
+                        modality = (arch.get("modality") or "").lower()
+                        if modality and "text" not in modality:
+                            continue
+                        try:
+                            is_zero = float(pricing.get("prompt", 1)) == 0.0 and float(pricing.get("completion", 1)) == 0.0
+                        except (TypeError, ValueError):
+                            is_zero = False
+                        if is_zero and (m_id.endswith(":free") or m_id == "openrouter/free"):
                             free_list.append(m_id)
                     if free_list:
                         self.cached_free_models = free_list
                         self.last_fetch = time.time()
+                        return
         except Exception:
-            # Fall back to settings preferences
-            if not self.cached_free_models:
-                self.cached_free_models = settings.model_preferences
+            pass
+        # Fall back to settings preferences and back off 5 minutes before retrying network fetch
+        if not self.cached_free_models:
+            self.cached_free_models = list(settings.model_preferences)
+        self.last_fetch = time.time() - 43200 + 300
 
     def ban(self, model: str, duration_seconds: float = 21600):
         """Temporarily bans a model (e.g. 404/service unavailable) for 6 hours."""

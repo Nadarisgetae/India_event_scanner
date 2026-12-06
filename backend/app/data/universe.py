@@ -43,8 +43,8 @@ class UniverseManager:
         """Loads canonical universe seeded from verified Nifty data."""
         seed_path = Path(settings.STORAGE_DIR) / "universe.json"
         if not seed_path.exists():
-            # Check mock folder for bootstrap seed
-            alt_seed = Path(__file__).resolve().parent.parent.parent / "india-event-impact-mock" / "src" / "data" / "universe.json"
+            # Check project root mock folder for optional seed
+            alt_seed = Path(__file__).resolve().parent.parent.parent.parent / "india-event-impact-mock" / "src" / "data" / "universe.json"
             if alt_seed.exists():
                 seed_path = alt_seed
 
@@ -78,7 +78,7 @@ class UniverseManager:
         return self._universe
 
     def get_company(self, symbol: str) -> Optional[UniverseCompany]:
-        clean = symbol.upper().replace(".NS", "").strip()
+        clean = symbol.upper().replace(".NS", "").replace(".BO", "").strip()
         for c in self._universe:
             if c.symbol.upper() == clean:
                 return c

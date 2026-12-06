@@ -1,5 +1,6 @@
 import { HTMLAttributes, forwardRef } from 'react';
 import { clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   variant?: 'default' | 'outlined' | 'elevated';
@@ -24,7 +25,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={clsx(baseStyles, variantStyles[variant], paddingStyles[padding], className)}
+        className={twMerge(clsx(baseStyles, variantStyles[variant], paddingStyles[padding], className))}
         {...props}
       >
         {children}

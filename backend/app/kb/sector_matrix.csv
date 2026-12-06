@@ -1,36 +1,175 @@
 sector,channel,sensitivity,reasoning
-Oil & Gas Upstream,crude_oil,5,Direct revenue and realisation linkage to global crude benchmarks
-Oil & Gas Upstream,currency_inr,2,USD dollar-denominated realizations benefit from weaker INR
-Oil Marketing Cos,crude_oil,-5,Retail pump prices sticky; sharp crude spikes cause marketing margin compression
-Oil Marketing Cos,input_costs,-5,Crude is 90%+ of refinery throughput input cost
-Paints,crude_oil,-4,Crude oil derivatives and TiO2 form ~50% of raw material cost basket
-Paints,consumer_demand,2,Repainting and housing demand drive volume growth
-Tyres,input_costs,-5,Natural rubber and crude-derived carbon black account for 60% of manufacturing cost
-Tyres,export_competitiveness,2,Export volume (~30%) benefits from competitive rupee
-Aviation,crude_oil,-5,Aviation Turbine Fuel (ATF) accounts for 35-40% of airline operating costs
-Aviation,currency_inr,-3,Aircraft lease rentals and maintenance denominated in USD while fares in INR
-Cement,input_costs,-4,Power and fuel (petcoke, coal, diesel) account for ~30% of cement production costs
-Cement,fiscal_subsidy,3,Government national highway and infrastructure capex spurs domestic consumption
-IT Services,currency_inr,3,90%+ revenues billed in USD/EUR while employee costs largely in INR
-IT Services,export_competitiveness,4,Global enterprise software and digital transformation spend drives growth
-Pharmaceuticals,export_competitiveness,3,Generic drug formulation exports to US and Europe generate 50%+ of revenues
-Pharmaceuticals,regulatory_compliance,-2,US FDA facility inspections and import alerts pose acute compliance risks
-Auto OEMs,input_costs,-3,Steel, aluminum, rubber, and precious metals for catalytic converters dictate margins
-Auto OEMs,interest_rates,-3,75%+ of Indian passenger vehicles and commercial vehicles bought via retail financing
-Banking,interest_rates,2,Rate changes influence Net Interest Margins (NIM) and credit expansion velocity
-Banking,consumer_demand,3,Retail and corporate loan book growth linked to broader economic expansion
-Consumer Staples,input_costs,-3,Agro commodities, crude derivatives, and packaging materials drive gross margins
-Consumer Staples,consumer_demand,4,Rural and urban FMCG volume growth resilient with strong pricing power
-Textiles,export_competitiveness,4,Apparel and garment exports to US/EU benefit from weaker currency
-Textiles,trade_tariffs,-3,Vulnerable to reciprocal tariffs and duty-free access competition from Bangladesh/Vietnam
-Chemicals,input_costs,-4,Petrochemical feedstocks and energy intensive processing affect margin spreads
-Chemicals,export_competitiveness,3,Global supply chain China+1 sourcing diversification tailwind
-Metals & Mining,commodity_prices,4,Global hot-rolled coil steel and LME aluminum prices dictate realisations
-Metals & Mining,currency_inr,2,Import parity pricing in domestic market protects realisations when INR depreciates
-Power,input_costs,-2,Imported thermal coal and gas spot prices influence fuel cost pass-through
-Power,fiscal_subsidy,2,Government grid modernization and renewable energy subsidies provide structural support
-Real Estate,interest_rates,-4,Home loan interest rates strongly drive residential property buyer affordability
-Real Estate,input_costs,-2,Cement and steel inflation inflates construction cost per square foot
-Logistics,crude_oil,-4,High diesel fuel prices directly inflate trucking freight and linehaul transport costs
-Logistics,consumer_demand,3,E-commerce and manufacturing shipment volume drives network operating leverage
-
+Oil & Gas Upstream,crude_oil,5,Higher global oil prices directly increase income for oil and gas producers
+Oil & Gas Upstream,currency_inr,2,A stronger US Dollar boosts Rupee earnings from oil sold in Dollars
+Oil Marketing Cos,crude_oil,-5,Pump prices rarely change right away so rising oil costs eat into fuel sellers' profits
+Oil Marketing Cos,input_costs,-5,Crude oil makes up over 90% of what fuel refiners buy to make petrol and diesel
+Paints,crude_oil,-4,Oil-based ingredients and paint chemicals make up nearly half of paint making costs
+Paints,consumer_demand,2,Home painting and housing activity drive steady paint sales
+Tyres,input_costs,-5,Natural rubber and oil-based materials account for 60% of tyre making costs
+Tyres,export_competitiveness,2,Around 30% of tyres are sold abroad and benefit when overseas prices are competitive
+Aviation,crude_oil,-5,Airplane jet fuel accounts for 35-40% of an airline's running costs
+Aviation,currency_inr,-3,Plane rents and repair bills are paid in US Dollars while tickets are sold in Rupees
+Cement,input_costs,-4,"Electricity, coal, and diesel make up roughly 30% of cement factory costs"
+Cement,fiscal_subsidy,3,Government spending on highways, housing, and public projects drives cement demand
+IT Services,currency_inr,3,Over 90% of software income comes in US Dollars or Euros while most salaries are paid in Rupees
+IT Services,export_competitiveness,4,Foreign companies buying software and tech upgrades drive Indian IT growth
+Pharmaceuticals,export_competitiveness,3,Medicine sales in the US and Europe bring in over half of major Indian pharma revenue
+Pharmaceuticals,regulatory_compliance,-2,Factory safety inspections or import warnings from US medicine regulators can slow sales
+Auto OEMs,input_costs,-3,"Steel, aluminum, rubber, and car parts decide how much it costs to build each vehicle"
+Auto OEMs,interest_rates,-3,Over 75% of cars and commercial vehicles in India are bought using bank loans
+Banking,interest_rates,2,Interest rate changes directly affect how much banks earn on loans versus savings
+Banking,consumer_demand,3,More people and businesses taking loans helps banks grow steadily
+Consumer Staples,input_costs,-3,"Farm ingredients, oil-based plastics, and packaging costs affect everyday product profits"
+Consumer Staples,consumer_demand,4,Daily essentials like soap and food stay in steady demand from both villages and cities
+Textiles,export_competitiveness,4,Clothing exports to the US and Europe benefit when the Rupee makes Indian goods cheaper abroad
+Textiles,trade_tariffs,-3,Higher foreign import taxes hurt clothing exporters facing rivals like Bangladesh and Vietnam
+Chemicals,input_costs,-4,Oil-based raw chemicals and heavy electricity use affect factory profits
+Chemicals,export_competitiveness,3,Global companies buying chemicals outside China brings more export orders to India
+Metals & Mining,commodity_prices,4,Global steel and aluminum prices directly decide how much metal makers earn
+Metals & Mining,currency_inr,2,Local steel prices track global Dollar prices so a weaker Rupee helps local metal earnings
+Power,input_costs,-2,Prices of imported coal and gas affect electricity plant running costs
+Power,fiscal_subsidy,2,Government support for power lines and solar plants gives electricity companies steady work
+Real Estate,interest_rates,-4,Home loan interest rates strongly decide whether families can afford to buy new houses
+Real Estate,input_costs,-2,Higher cement and steel prices raise the cost of building apartments and offices
+Logistics,crude_oil,-4,Higher diesel prices directly raise costs for trucks and delivery companies
+Logistics,consumer_demand,3,More online shopping and factory shipments keep trucks and warehouses busy
+Auto OEMs,supply_chain,-4,Shortages of computer chips or shipping delays slow down vehicle factory deliveries
+Metals & Mining,supply_chain,-3,Sea shipping delays and coal shortages increase costs for metal plants
+Chemicals,supply_chain,-3,Delays in imported chemical ingredients slow down factory production schedules
+Textiles,supply_chain,-2,Higher sea container shipping fees eat into clothing exporters' profits
+IT Services,substitution,4,Companies adopting AI and cloud tools creates more long-term software contracts
+Power,substitution,3,Growing demand for solar power and clean electricity brings new power projects
+Banking,regulatory_compliance,-3,"Stricter RBI lending rules or safety checks can slow down how fast banks give out loans"
+Capital Goods,fiscal_subsidy,4,"Government spending on highways, railways, and defence brings big orders to machinery makers"
+Consumer Staples,fiscal_subsidy,2,Government village support and crop price programs help everyday household spending
+Auto OEMs,substitution,2,Government support for electric scooters and cars is reshaping future vehicle sales
+Oil & Gas,crude_oil,3,Big energy companies earn more from pumping oil even though fuel refining costs move up and down
+Oil & Gas,currency_inr,2,Oil and gas prices are linked to US Dollars so a softer Rupee lifts local Rupee earnings
+Oil & Gas,input_costs,-2,Higher gas and oil raw-material costs squeeze plastic and chemical factory profits
+Oil & Gas,fiscal_subsidy,2,Government energy policy and fuel pricing rules affect oil and refining investment
+Oil & Gas,regulatory_compliance,-2,Sudden windfall taxes or gas pricing rules can change company profits
+Oil & Gas,supply_chain,-2,Sea tanker delays or pipeline repairs slow crude deliveries to refineries
+Automobile,input_costs,-3,"Steel, aluminum, rubber, and imported electronics decide vehicle building costs"
+Automobile,interest_rates,-3,Over 75% of cars and commercial vehicles in India are bought on monthly loan EMIs
+Automobile,supply_chain,-4,Chip shortages and sea shipping delays slow down car and truck dispatches
+Automobile,consumer_demand,4,Family income growth and festival buying drive two-wheeler and car showroom sales
+Automobile,fiscal_subsidy,3,Government highway building and scrappage or EV support boost vehicle demand
+Automobile,commodity_prices,-3,Higher world steel and aluminum prices raise car and truck manufacturing costs
+Automobile,currency_inr,-2,Imported auto parts and foreign electronics cost more when the Rupee falls
+Automobile,trade_tariffs,-2,Higher import duties on auto parts or foreign EV tariffs raise costs and competition
+Automobile,regulatory_compliance,-2,Tighter safety and emission rules add extra engineering and testing costs
+Auto OEMs,consumer_demand,4,Steady family incomes and rural crop payouts lift car and bike showroom sales
+Auto OEMs,fiscal_subsidy,3,Government road projects and EV incentives support commercial truck and scooter sales
+Auto OEMs,commodity_prices,-3,World steel and aluminum spikes make car and truck bodies costlier to build
+Auto OEMs,currency_inr,-2,Imported car electronics cost more if the Rupee drops sharply against the Dollar
+Auto OEMs,trade_tariffs,-2,Border taxes on imported car parts or foreign tariffs hurt export models
+Auto OEMs,regulatory_compliance,-2,New safety and pollution standards require extra vehicle upgrades
+Oil & Gas Upstream,fiscal_subsidy,2,Stable government exploration licenses and gas price rules support oil projects
+Oil & Gas Upstream,regulatory_compliance,-2,Sudden extra windfall taxes can cap how much profit oil producers keep
+Oil & Gas Upstream,commodity_prices,3,Higher global energy and gas demand raises income for local oil and gas producers
+Oil Marketing Cos,fiscal_subsidy,3,Government policy decides whether fuel sellers must absorb pump losses during spikes
+Oil Marketing Cos,regulatory_compliance,-3,Government fuel price freezes squeeze petrol and diesel pump profits
+Oil Marketing Cos,currency_inr,-3,Fuel refiners buy oil in US Dollars so a falling Rupee raises crude import bills
+Oil Marketing Cos,supply_chain,-2,Tanker delays or war risk premiums slow down crude oil unloading at Indian ports
+Paints,input_costs,-4,Resins and oil-based chemicals account for nearly half of paint making costs
+Paints,interest_rates,-2,Higher home loan rates slow new apartment handovers which lowers fresh home painting
+Paints,currency_inr,-2,Imported paint chemicals cost more when the Rupee weakens against the Dollar
+Paints,fiscal_subsidy,2,Government affordable housing and road projects support long-term paint demand
+Tyres,crude_oil,-3,Synthetic rubber and carbon ingredients rise in price whenever oil goes up
+Tyres,consumer_demand,3,Steady car and truck travel keeps replacement tyre shops busy
+Tyres,commodity_prices,-3,Natural rubber and oil-based material swings change factory tyre costs
+Tyres,supply_chain,-2,Port and container delays slow tyre shipments to overseas car makers
+Aviation,consumer_demand,4,Business travel and holiday flying fill airline seats and support ticket prices
+Aviation,interest_rates,-2,Tighter bank lending raises borrowing bills for debt-heavy airlines
+Aviation,fiscal_subsidy,2,Government airport expansion and regional route support help passenger growth
+Aviation,supply_chain,-2,Spare engine shortages and foreign parts delays keep planes grounded longer
+Aviation,regulatory_compliance,-2,Airfare caps or strict aviation safety directives can slow flight schedules
+Cement,crude_oil,-2,Higher diesel prices make hauling heavy cement bags by truck more expensive
+Cement,interest_rates,-3,Expensive home loans slow new house construction and cut cement orders
+Cement,consumer_demand,3,Private home building and rural housing demand drive bag sales
+Cement,commodity_prices,-3,World coal and fuel spikes raise the cost of heating cement kilns
+Cement,regulatory_compliance,-2,Mining permit delays or pollution rules can pause limestone quarries
+IT Services,fiscal_subsidy,1,Stable policy and digital public infrastructure encourage global tech buyers
+IT Services,regulatory_compliance,-2,Tighter US visa rules or data privacy laws raise overseas hiring and compliance costs
+IT Services,trade_tariffs,-2,Cross-border service taxes or outsourcing restrictions can hurt US/EU software deals
+IT Services,consumer_demand,2,Stronger global business confidence encourages foreign banks and stores to buy software
+Pharmaceuticals,currency_inr,3,Medicines sold in US Dollars earn more Rupees when the Rupee weakens
+Pharmaceuticals,trade_tariffs,-3,Foreign tariffs or trade restrictions on Indian generic pills risk cutting US exports
+Pharmaceuticals,supply_chain,-2,Delays in active ingredients imported from China raise pill factory costs
+Pharmaceuticals,fiscal_subsidy,2,Government hospital insurance and local medicine-making support grow local sales
+Pharmaceuticals,consumer_demand,2,Rising health awareness and steady hospital visits keep medicine sales resilient
+Banking,fiscal_subsidy,3,Government infrastructure spending and economic confidence drive steady business loan demand
+Banking,currency_inr,-2,A sudden fall in the Rupee and foreign investor outflows tighten bank cash conditions
+Banking,commodity_prices,-1,Severe commodity slumps can strain repayments from steel or power borrowers
+Textiles,consumer_demand,3,Festival clothing buying and wedding shopping drive local garment store sales
+Textiles,input_costs,-3,Higher cotton and synthetic yarn prices squeeze clothing factory profits
+Textiles,currency_inr,3,Clothing exporters paid in US Dollars earn more Rupees when the Rupee falls
+Textiles,fiscal_subsidy,2,Government textile park and export incentive programs support factory expansion
+Chemicals,crude_oil,-3,Oil-based raw materials become costlier for specialty chemical plants when oil spikes
+Chemicals,currency_inr,2,Export-focused chemical makers earn more in Rupees from US Dollar orders
+Chemicals,regulatory_compliance,-3,Strict pollution and factory waste rules can trigger plant shutdowns or upgrades
+Chemicals,trade_tariffs,-2,Anti-dumping duties or foreign tariffs change pricing against Chinese rivals
+Metals & Mining,fiscal_subsidy,4,Government railway, highway, and bridge construction buys large amounts of steel and aluminum
+Metals & Mining,trade_tariffs,-3,Foreign steel import taxes hurt metal exports while cheap imports pressure local mills
+Metals & Mining,interest_rates,-2,Higher loan rates slow private factory and housing construction demand for steel
+Power,interest_rates,-3,Power plants carry big loans so higher interest rates increase yearly financing costs
+Power,consumer_demand,3,Rising factory activity and summer air-conditioner usage lift electricity sales
+Power,commodity_prices,-3,Global coal and gas surges raise generation bills for power plants
+Power,regulatory_compliance,-2,Electricity board tariff delays or strict emission rules squeeze power plant cash flow
+Real Estate,consumer_demand,3,Job confidence and rising family incomes support new flat and office purchases
+Real Estate,fiscal_subsidy,3,Government urban transport and smart-city upgrades lift nearby property demand
+Real Estate,regulatory_compliance,-2,Building permit delays or property rule changes slow new project launches
+Real Estate,commodity_prices,-2,Higher steel and copper wire costs add to apartment building expenses
+Logistics,fiscal_subsidy,3,New freight railways, highways, and ports help delivery companies cut travel times
+Logistics,supply_chain,-3,Port backlogs and shipping disruptions slow parcel and container movement
+Logistics,trade_tariffs,-2,Trade slowdowns or higher border duties reduce international cargo volumes
+Logistics,interest_rates,-2,Higher loan rates make buying new trucks and building warehouses costlier
+Capital Goods,interest_rates,-3,Higher borrowing rates make private companies delay buying new factory machines
+Capital Goods,commodity_prices,-3,Higher steel and copper prices make turbines and factory equipment costlier to build
+Capital Goods,currency_inr,-2,Imported precision components become costlier when the Rupee falls
+Capital Goods,regulatory_compliance,-2,Government tender delays or rule changes slow order rollouts
+Capital Goods,trade_tariffs,-2,Tariffs on imported industrial parts raise equipment building costs
+Consumer Staples,currency_inr,-1,Imported edible oils like palm oil cost more when the Rupee weakens
+Consumer Staples,regulatory_compliance,-2,Food safety rules or price checks can increase packaging and compliance expenses
+Consumer Staples,commodity_prices,-2,Higher wheat, sugar, and palm oil prices squeeze packaged food profits
+Consumer Staples,supply_chain,-2,Transport delays disrupt rural village shop deliveries of everyday groceries
+Consumer Durables,input_costs,-4,Higher copper, steel, plastic, and compressor costs squeeze fridge and AC profits
+Consumer Durables,interest_rates,-3,Higher bank loan rates make EMI purchases of TVs, ACs, and appliances costlier
+Consumer Durables,currency_inr,-2,Imported electronics and AC components cost more when the Rupee weakens
+Consumer Durables,fiscal_subsidy,2,Village electrification and housing support grow first-time appliance buyers
+Consumer Durables,trade_tariffs,-2,Changes in import duties on electronics parts affect TV and AC retail prices
+Financial Services,consumer_demand,3,Higher car, bike, and home shopping lifts consumer finance loan demand
+Financial Services,fiscal_subsidy,3,Stable government budgets and stock market confidence encourage retail investing and credit
+Financial Services,currency_inr,-2,Foreign money outflows during Rupee drops weaken stock broking and wealth fees
+Telecom,consumer_demand,2,Rising smartphone use keeps monthly mobile recharge spending steady
+Telecom,fiscal_subsidy,2,Government digital India and rural tower support speed up network coverage
+Telecom,regulatory_compliance,-3,Telecom spectrum fees and government license dues heavily affect cash reserves
+Telecom,currency_inr,-1,Foreign network gear imports cost slightly more when the Rupee falls
+Retail,interest_rates,-2,Higher card and personal loan costs make families cautious on big store shopping
+Retail,supply_chain,-2,Freight delays and warehouse bottlenecks slow seasonal clothing restocking
+Retail,fiscal_subsidy,2,Income tax relief or festive consumer incentives boost mall and store spending
+Retail,regulatory_compliance,-2,Store licensing and labeling rules raise operating costs for retail chains
+Internet,consumer_demand,3,Online shopping, food delivery, and travel bookings rise with city spending confidence
+Internet,interest_rates,-2,Higher interest rates make tech startups focus on profits rather than discounts
+Internet,fiscal_subsidy,2,Digital public infrastructure like UPI lowers payment costs for online apps
+Internet,supply_chain,-2,Fuel and delivery bottlenecks raise per-order delivery expenses
+Healthcare,fiscal_subsidy,3,Government health insurance and public hospital spending bring more patients to hospitals
+Healthcare,supply_chain,-2,Delays in imported medical machines raise hospital expansion costs
+Healthcare,currency_inr,-1,Imported diagnostic machines and scanners cost more when the Rupee drops
+Defence,regulatory_compliance,-2,Strict government audit and contract approval timelines decide when orders get paid
+Defence,supply_chain,-2,Imported aircraft parts and special metals remain exposed to foreign export bans or delays
+Defence,currency_inr,-2,Imported radar parts and jet engines cost more if the Rupee falls
+Defence,trade_tariffs,-2,Foreign export curbs on high-tech parts slow assembly of defence systems
+Consumer Durables,crude_oil,-4,Oil-based plastics and coatings make up a big part of home appliance building costs
+Consumer Durables,consumer_demand,3,New apartment completions and festival buying lift fridge, TV, and AC sales
+Financial Services,interest_rates,-3,Higher borrowing rates make it costlier for non-bank lenders to fund customer loans
+Financial Services,regulatory_compliance,-3,"Stricter SEBI trading rules or RBI lending checks can slow broker and lender income"
+Telecom,interest_rates,-2,Telecom firms carry large loans from buying mobile spectrum so higher rates raise interest bills
+Telecom,substitution,3,More people using 5G mobile data and digital services steadily grows monthly phone bills
+Retail,consumer_demand,4,Higher city shopping and festival footfall directly lift store sales
+Retail,input_costs,-2,Rising wholesale clothing and product prices squeeze retail store profits
+Internet,substitution,4,More Indians ordering groceries, payments, and services online lifts digital app usage
+Internet,regulatory_compliance,-3,New RBI or government rules on online lending and apps can reduce app fees
+Healthcare,consumer_demand,3,Rising health insurance usage and hospital visits keep patient beds busy
+Healthcare,regulatory_compliance,-2,Government price limits on medicines or medical devices can limit hospital profits
+Defence,fiscal_subsidy,5,Government budget spending and Make-in-India defence orders give multi-year work

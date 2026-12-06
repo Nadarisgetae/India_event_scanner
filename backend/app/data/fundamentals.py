@@ -1,51 +1,85 @@
-from typing import Dict, Any, Optional
-import aiosqlite
+import asyncio
 import json
+import math
+from datetime import datetime, timezone, timedelta
+from typing import Dict, Any, Optional, Tuple
+import aiosqlite
 from app.config import settings
 from app.models.profile import FinancialHealth
 
+
+def _safe_finite_float(val: Any, default: float) -> float:
+    if val is None or isinstance(val, bool):
+        return default
+    try:
+        parsed = float(val)
+        return parsed if math.isfinite(parsed) else default
+    except (TypeError, ValueError):
+        return default
+
+
 class FundamentalsManager:
+    _CACHE_TTL = timedelta(hours=24)
+
     def __init__(self):
         pass
 
-    async def get_ratios(self, symbol: str) -> Dict[str, Any]:
+    async def get_ratios(self, symbol: str, force_refresh: bool = False) -> Dict[str, Any]:
         """
         Retrieves financial ratios for a company.
-        Checks SQLite database first; fetches from yfinance if not present.
+        Checks SQLite database first (24h TTL); fetches via yfinance in thread if stale/absent.
         """
-        clean_symbol = symbol.upper().replace(".NS", "")
-        try:
-            async with aiosqlite.connect(settings.SQLITE_PATH) as db:
-                cursor = await db.execute("SELECT ratios_json, resilience_score, resilience_band FROM fundamentals WHERE symbol = ?", (clean_symbol,))
-                row = await cursor.fetchone()
-                if row:
-                    ratios = json.loads(row[0])
-                    ratios["resilience_score"] = row[1]
-                    ratios["resilience_band"] = row[2]
-                    return ratios
-        except Exception:
-            pass
+        raw_symbol = symbol.strip().upper()
+        clean_symbol = raw_symbol.replace(".NS", "").replace(".BO", "")
+        if not force_refresh:
+            try:
+                async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+                    cursor = await db.execute(
+                        "SELECT ratios_json, resilience_score, resilience_band, updated_at FROM fundamentals WHERE symbol = ?",
+                        (clean_symbol,),
+                    )
+                    row = await cursor.fetchone()
+                    if row:
+                        is_fresh = True
+                        if row[3]:
+                            try:
+                                updated_dt = datetime.fromisoformat(str(row[3]).replace("Z", "+00:00"))
+                                if updated_dt.tzinfo is None:
+                                    updated_dt = updated_dt.replace(tzinfo=timezone.utc)
+                                is_fresh = (datetime.now(timezone.utc) - updated_dt) < self._CACHE_TTL
+                            except ValueError:
+                                is_fresh = True
+                        if is_fresh:
+                            ratios = json.loads(row[0])
+                            ratios["resilience_score"] = row[1]
+                            ratios["resilience_band"] = row[2]
+                            return ratios
+            except Exception:
+                pass
 
-        # Compute fundamentals via yfinance or sensible sectoral defaults
-        ratios = self._fetch_or_default_ratios(clean_symbol)
+        # Compute fundamentals via yfinance (non-blocking) or conservative offline fallback
+        yf_symbol = raw_symbol if (raw_symbol.endswith(".NS") or raw_symbol.endswith(".BO")) else f"{clean_symbol}.NS"
+        ratios, is_live = await asyncio.to_thread(self._fetch_or_default_ratios, yf_symbol)
         score, band = self._compute_resilience(ratios)
         ratios["resilience_score"] = score
         ratios["resilience_band"] = band
 
-        # Cache in database
-        try:
-            async with aiosqlite.connect(settings.SQLITE_PATH) as db:
-                await db.execute("""
-                    INSERT INTO fundamentals (symbol, ratios_json, resilience_score, resilience_band)
-                    VALUES (?, ?, ?, ?)
-                    ON CONFLICT(symbol) DO UPDATE SET
-                        ratios_json=excluded.ratios_json,
-                        resilience_score=excluded.resilience_score,
-                        resilience_band=excluded.resilience_band
-                """, (clean_symbol, json.dumps(ratios), score, band))
-                await db.commit()
-        except Exception:
-            pass
+        # Persist only live yfinance results so offline defaults do not permanently poison SQLite cache
+        if is_live:
+            try:
+                async with aiosqlite.connect(settings.SQLITE_PATH) as db:
+                    await db.execute("""
+                        INSERT INTO fundamentals (symbol, ratios_json, resilience_score, resilience_band, updated_at)
+                        VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                        ON CONFLICT(symbol) DO UPDATE SET
+                            ratios_json=excluded.ratios_json,
+                            resilience_score=excluded.resilience_score,
+                            resilience_band=excluded.resilience_band,
+                            updated_at=CURRENT_TIMESTAMP
+                    """, (clean_symbol, json.dumps(ratios), score, band))
+                    await db.commit()
+            except Exception:
+                pass
 
         return ratios
 
@@ -54,23 +88,17 @@ class FundamentalsManager:
         Constructs a structured FinancialHealth model from cached or fetched ratios.
         """
         ratios = await self.get_ratios(symbol)
-        de = float(ratios.get("Debt/Equity", 0.4))
+        de = _safe_finite_float(ratios.get("Debt/Equity"), 0.4)
         net_debt_ebitda = round(de * 1.5, 2)
-        ic = float(ratios.get("Interest Coverage", 12.0))
+        ic = _safe_finite_float(ratios.get("Interest Coverage"), 12.0)
 
-        opm_str = str(ratios.get("Operating Margin", "18.0%")).replace("%", "")
-        try:
-            opm = float(opm_str)
-        except ValueError:
-            opm = 18.0
+        opm_str = str(ratios.get("Operating Margin", "18.0%")).replace("%", "").strip()
+        opm = _safe_finite_float(opm_str, 18.0)
 
-        roe_str = str(ratios.get("ROE", "16.0%")).replace("%", "")
-        try:
-            roe = float(roe_str)
-        except ValueError:
-            roe = 16.0
+        roe_str = str(ratios.get("ROE", "16.0%")).replace("%", "").strip()
+        roe = _safe_finite_float(roe_str, 16.0)
 
-        score = float(ratios.get("resilience_score", 65))
+        score = _safe_finite_float(ratios.get("resilience_score"), 65.0)
 
         return FinancialHealth(
             resilience_score=score,
@@ -82,26 +110,30 @@ class FundamentalsManager:
             capex_to_operating_cf=38.0
         )
 
-    def _fetch_or_default_ratios(self, symbol: str) -> Dict[str, Any]:
-        """Fetches from yfinance balance sheet or assigns conservative estimates."""
+    def _fetch_or_default_ratios(self, yf_symbol: str) -> Tuple[Dict[str, Any], bool]:
+        """Fetches from yfinance balance sheet or assigns conservative offline estimates."""
         try:
             import yfinance as yf
-            t = yf.Ticker(f"{symbol}.NS")
-            info = t.info
-            debt_to_equity = info.get("debtToEquity", 25.0) / 100.0 if info.get("debtToEquity") else 0.25
-            current_ratio = info.get("currentRatio", 1.5) or 1.5
-            roe = f"{round((info.get('returnOnEquity', 0.16) or 0.16) * 100, 1)}%"
-            operating_margins = f"{round((info.get('operatingMargins', 0.18) or 0.18) * 100, 1)}%"
+            t = yf.Ticker(yf_symbol)
+            info = t.info or {}
+            if not info or ("regularMarketPrice" not in info and "currentPrice" not in info and "debtToEquity" not in info):
+                raise ValueError("Empty yfinance info payload")
+
+            raw_dte = _safe_finite_float(info.get("debtToEquity"), float("nan"))
+            debt_to_equity = (raw_dte / 100.0) if math.isfinite(raw_dte) else 0.25
+            current_ratio = _safe_finite_float(info.get("currentRatio"), 1.5)
+            roe_pct = round(_safe_finite_float(info.get("returnOnEquity"), 0.16) * 100.0, 1)
+            opm_pct = round(_safe_finite_float(info.get("operatingMargins"), 0.18) * 100.0, 1)
             fcf_yield = "4.2%"
 
             return {
-                "Debt/Equity": round(float(debt_to_equity), 2),
-                "Current Ratio": round(float(current_ratio), 2),
+                "Debt/Equity": round(debt_to_equity, 2),
+                "Current Ratio": round(current_ratio, 2),
                 "Interest Coverage": 28.5 if debt_to_equity < 0.5 else 6.2,
                 "FCF Yield": fcf_yield,
-                "ROE": roe,
-                "Operating Margin": operating_margins
-            }
+                "ROE": f"{roe_pct}%",
+                "Operating Margin": f"{opm_pct}%"
+            }, True
         except Exception:
             return {
                 "Debt/Equity": 0.20,
@@ -110,18 +142,18 @@ class FundamentalsManager:
                 "FCF Yield": "4.0%",
                 "ROE": "18.0%",
                 "Operating Margin": "19.5%"
-            }
+            }, False
 
     def _compute_resilience(self, ratios: Dict[str, Any]) -> tuple[int, str]:
         """Calculates 0-100 score and high/medium/low band."""
         score = 70
-        de = float(ratios.get("Debt/Equity", 0.5))
+        de = _safe_finite_float(ratios.get("Debt/Equity"), 0.5)
         if de < 0.1:
             score += 15
         elif de > 0.8:
             score -= 20
 
-        cr = float(ratios.get("Current Ratio", 1.5))
+        cr = _safe_finite_float(ratios.get("Current Ratio"), 1.5)
         if cr >= 1.5:
             score += 10
         elif cr < 1.0:
@@ -130,5 +162,6 @@ class FundamentalsManager:
         score = max(30, min(95, score))
         band = "high" if score >= 75 else "medium" if score >= 55 else "low"
         return (score, band)
+
 
 fundamentals_manager = FundamentalsManager()

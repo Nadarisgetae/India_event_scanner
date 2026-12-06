@@ -32,17 +32,19 @@ async def analyze_technicals_and_priced_in(
     mom_5d = quote.momentum_5d_pct
 
     # Determine trend posture
-    above_200 = (current > dma_200) if dma_200 else True
-    above_50 = (current > dma_50) if dma_50 else True
-
-    if above_200 and above_50:
-        posture = "Strong Bullish"
-    elif above_200 and not above_50:
-        posture = "Bullish Pullback"
-    elif not above_200 and above_50:
-        posture = "Bearish Counter-Rally"
+    if dma_200 and dma_200 > 0 and dma_50 and dma_50 > 0:
+        above_200 = current > dma_200
+        above_50 = current > dma_50
+        if above_200 and above_50:
+            posture = "Strong Bullish"
+        elif above_200 and not above_50:
+            posture = "Bullish Pullback"
+        elif not above_200 and above_50:
+            posture = "Bearish Counter-Rally"
+        else:
+            posture = "Deep Bearish"
     else:
-        posture = "Deep Bearish"
+        posture = "Neutral"
 
     # Priced-In Evaluation
     # If RSI < 35 or 5-day momentum < -6%, negative macro events may already be largely discounted.

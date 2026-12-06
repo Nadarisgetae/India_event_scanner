@@ -12,15 +12,16 @@ import {
 } from '@/components';
 import { ArrowLeft, Search, Info, HelpCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '@/api/mockApi';
+import { apiClient } from '@/api/client';
 import type { SectorMatrixCell } from '@/types';
 
 export function KnowledgeSectors() {
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [sectors, setSectors] = useState<string[]>([]);
-  const [channels, setChannels] = useState<any[]>([]);
+  const [channels, setChannels] = useState<{ id: string; name: string }[]>([]);
   const [matrixCells, setMatrixCells] = useState<SectorMatrixCell[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCell, setSelectedCell] = useState<{
@@ -34,19 +35,26 @@ export function KnowledgeSectors() {
     let mounted = true;
     async function loadData() {
       setLoading(true);
+      setError(null);
       try {
         const [secs, chs, cells] = await Promise.all([
-          mockApi.getSectors(),
-          mockApi.getChannels(),
-          mockApi.getSectorMatrix(),
+          apiClient.fetchSectors(),
+          apiClient.fetchChannels(),
+          apiClient.fetchSectorMatrix(),
         ]);
         if (mounted) {
           setSectors(secs || []);
-          setChannels(chs || []);
+          const normalized = (chs || []).map((c: any) =>
+            typeof c === 'string'
+              ? { id: c.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name: c }
+              : { id: c.id || c.name, name: c.name || c.id }
+          );
+          setChannels(normalized);
           setMatrixCells(cells || []);
         }
-      } catch (err) {
+      } catch (err: any) {
         console.error('Failed to load sector matrix data', err);
+        if (mounted) setError(err?.message || 'Failed to load sector sensitivity matrix from backend.');
       } finally {
         if (mounted) setLoading(false);
       }
@@ -60,7 +68,7 @@ export function KnowledgeSectors() {
   // Normalize channel names for lookup
   const channelNames = useMemo(() => {
     if (channels.length > 0) {
-      return channels.map((c) => (typeof c === 'string' ? c : c.name || c.id));
+      return channels.map((c) => c.name);
     }
     return [
       'Currency / INR',
@@ -161,6 +169,11 @@ export function KnowledgeSectors() {
           </div>
         </CardHeader>
         <CardContent>
+          {error && (
+            <div className="mb-4 p-3 rounded-lg bg-bucket-danger-bg border border-bucket-danger-border text-bucket-danger text-sm">
+              {error}
+            </div>
+          )}
           {loading ? (
             <div className="space-y-3 py-6">
               <Skeleton variant="card" className="h-12 w-full" />
@@ -213,6 +226,7 @@ export function KnowledgeSectors() {
                         return (
                           <td key={ch} className="px-1.5 py-1.5 text-center">
                             <button
+                              type="button"
                               onClick={() =>
                                 setSelectedCell({
                                   sector,

@@ -3,7 +3,7 @@ from typing import List, Dict, Optional, Any
 from app.models.enums import PlanStance, TimeHorizon, ConfidenceLevel, ImpactBucket
 from app.models.event import ParsedEvent, ChannelImpact, MacroSnapshot
 from app.models.profile import ResilienceSnapshot
-from app.models.market_report import Scenario, AnalogueItem, ReportAppendix
+from app.models.market_report import Scenario, AnalogueItem, ReportAppendix, CaseStudyStory
 
 class CompanyDimensionImpact(BaseModel):
     dimension: str
@@ -115,5 +115,6 @@ class CompanyReport(BaseModel):
     scenarios: List[Scenario] = Field(default_factory=list)
     analogues: List[AnalogueItem] = Field(default_factory=list)
     limitations: List[str] = Field(default_factory=list)
+    case_study_story: Optional[CaseStudyStory] = None
     appendix: ReportAppendix
     monte_carlo: Optional[MonteCarloSimulation] = None

@@ -3,31 +3,37 @@ defend_levers:
     name: "Foreign Exchange Forward & Option Hedging"
     owner: "CFO / Treasury"
     cost_effort: "low"
+    channels: ["currency_inr", "export_competitiveness", "crude_oil"]
     why: "Lock in forward rates to insulate working capital and foreign debt service from rupee volatility."
   - id: pricing_pass_through
     name: "Dynamic Pricing Surcharges & Escalation Clauses"
     owner: "Chief Commercial Officer / Sales"
     cost_effort: "medium"
+    channels: ["crude_oil", "input_costs", "commodity_prices"]
     why: "Pass through raw material and fuel inflation to distributor channels with minimum margin lag."
   - id: supplier_diversification
     name: "Alternate Sourcing & Supplier Diversification"
     owner: "Head of Procurement"
     cost_effort: "medium"
+    channels: ["supply_chain", "trade_tariffs", "input_costs", "commodity_prices"]
     why: "De-risk single-vendor and single-geography dependency to prevent supply disruption."
   - id: inventory_buffer
     name: "Strategic Inventory Buffering & Forward Contracts"
     owner: "Supply Chain Head"
     cost_effort: "medium"
+    channels: ["supply_chain", "crude_oil", "commodity_prices", "trade_tariffs"]
     why: "Pre-purchase essential inputs prior to anticipated tariff enforcement or seasonal price spikes."
   - id: cost_containment
     name: "Discretionary Cost Rationalization & Opex Freeze"
     owner: "Chief Operating Officer"
     cost_effort: "low"
+    channels: ["consumer_demand", "regulatory_compliance", "interest_rates"]
     why: "Freeze non-essential marketing, travel, and consultant spend to protect EBITDA baseline."
   - id: liquidity_runway
     name: "Pre-Emptive Working Capital & Credit Line Expansion"
     owner: "CFO"
     cost_effort: "low"
+    channels: ["interest_rates", "regulatory_compliance", "consumer_demand"]
     why: "Secure committed revolving bank credit lines to guarantee liquidity runway exceeding 12 months."
 
 capitalize_levers:
@@ -35,25 +41,29 @@ capitalize_levers:
     name: "Aggressive Shelf Space & Market Share Capture"
     owner: "Head of Marketing & Sales"
     cost_effort: "medium"
+    channels: ["consumer_demand", "fiscal_subsidy", "interest_rates"]
     why: "Leverage healthy balance sheet to offer trade credit and capture accounts from stressed rivals."
   - id: capacity_expansion
     name: "Accelerated Brownfield Capacity Commercialization"
     owner: "Head of Manufacturing"
     cost_effort: "high"
+    channels: ["fiscal_subsidy", "substitution", "supply_chain"]
     why: "Ramp up output to meet supply shortages created by competitor outages or import restrictions."
   - id: product_premiumization
     name: "Focus on High-Margin & Resilient Product Mix"
     owner: "Product Strategy Head"
     cost_effort: "medium"
+    channels: ["consumer_demand", "substitution", "crude_oil", "input_costs"]
     why: "Prioritize specialized and premium lines that carry superior pricing power and customer stickiness."
   - id: export_diversification
     name: "Alternative Geography Export Penetration"
     owner: "Head of International Business"
     cost_effort: "high"
+    channels: ["currency_inr", "export_competitiveness", "trade_tariffs"]
     why: "Redirect export shipments to Southeast Asia, Middle East, and Latin America if specific trade tariffs hit."
   - id: distressed_mna
     name: "Opportunistic Consolidation & M&A"
     owner: "Head of Corporate Strategy"
     cost_effort: "high"
+    channels: ["interest_rates", "regulatory_compliance", "commodity_prices"]
     why: "Acquire financially stressed regional competitors at attractive enterprise value valuations."
-

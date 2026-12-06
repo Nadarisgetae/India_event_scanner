@@ -1,6 +1,5 @@
 // Core Layout Components
 export { TopBar } from './TopBar';
-export { DemoBanner } from './DemoBanner';
 export { MacroTicker } from './MacroTicker';
 export { Footer } from './Footer';
 export { MobileTabBar } from './MobileTabBar';
@@ -19,3 +18,5 @@ export { Skeleton, TableRowSkeleton, TableSkeleton } from './Skeleton';
 export { EmptyState, EmptyStates } from './EmptyState';
 export { ErrorState } from './ErrorState';
 export { Input } from './Input';
+export { MonteCarloChart } from './MonteCarloChart';
+export { CaseStudyStoryCard } from './CaseStudyStoryCard';

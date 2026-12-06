@@ -71,9 +71,12 @@ def calculate_resilience_breakdown(fh: FinancialHealth) -> Dict[str, Any]:
         vulnerabilities.append("Compressed operating margins (< 6%) leaving negligible absorption capacity")
 
     # 4. Cash Flow to Capex (max 20)
-    # CFO covers Capex well: capex_to_operating_cf <= 50% is 20 pts, > 120% is 2 pts
+    # CFO covers Capex well: capex_to_operating_cf <= 40% is 20 pts, > 100% is 3 pts; negative CFO gets 0 pts
     capex_ratio = fh.capex_to_operating_cf
-    if capex_ratio <= 40.0:
+    if capex_ratio < 0 or fh.cash_flow_from_ops_cr <= 0:
+        cf_score = 0.0
+        vulnerabilities.append("Negative or zero operating cash flow fails to cover capital expenditure")
+    elif capex_ratio <= 40.0:
         cf_score = 20.0
         strengths.append("Self-funded organic capex from operating cash flow with abundant free cash flow")
     elif capex_ratio <= 70.0:

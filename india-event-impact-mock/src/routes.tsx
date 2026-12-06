@@ -18,8 +18,6 @@ import { DataStatus } from '@/pages/DataStatus';
 import { Help } from '@/pages/Help';
 import { StyleGuide } from '@/pages/StyleGuide';
 import { NotFound } from '@/pages/NotFound';
-import { PortfolioStress } from '@/pages/PortfolioStress';
-import { ExchangeFilings } from '@/pages/ExchangeFilings';
 
 export const router = createHashRouter([
   {
@@ -30,13 +28,13 @@ export const router = createHashRouter([
       { path: 'market', element: <MarketInput /> },
       { path: 'market/confirm', element: <MarketConfirm /> },
       { path: 'market/run', element: <MarketRun /> },
+      { path: 'market/run/:runId', element: <MarketRun /> },
       { path: 'market/report/:id', element: <MarketReport /> },
       { path: 'company', element: <CompanyInput /> },
       { path: 'company/confirm', element: <CompanyConfirm /> },
       { path: 'company/run', element: <CompanyRun /> },
+      { path: 'company/run/:runId', element: <CompanyRun /> },
       { path: 'company/report/:id', element: <CompanyReport /> },
-      { path: 'portfolio', element: <PortfolioStress /> },
-      { path: 'filings', element: <ExchangeFilings /> },
       { path: 'reports', element: <ReportsHistory /> },
       { path: 'history', element: <ReportsHistory /> },
       { path: 'knowledge', element: <KnowledgeSectors /> },

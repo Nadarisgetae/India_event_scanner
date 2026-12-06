@@ -43,6 +43,14 @@ class AnalogueItem(BaseModel):
     date: str
     outcome: str
 
+class CaseStudyStory(BaseModel):
+    title: str = ""
+    the_problem: str = ""
+    who_gets_hit_or_helped: str = ""
+    what_will_happen_next: str = ""
+    everyday_example: str = ""
+    what_you_should_do: List[str] = Field(default_factory=list)
+
 class ReportAppendix(BaseModel):
     models_used: List[str] = Field(default_factory=list)
     prompt_versions: List[str] = Field(default_factory=list)
@@ -69,4 +77,5 @@ class MarketReport(BaseModel):
     watchlist: List[WatchlistItem] = Field(default_factory=list)
     analogues: List[AnalogueItem] = Field(default_factory=list)
     assumptions: List[str] = Field(default_factory=list)
+    case_study_story: Optional[CaseStudyStory] = None
     appendix: ReportAppendix

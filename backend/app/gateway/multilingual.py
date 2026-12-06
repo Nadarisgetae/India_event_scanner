@@ -5,31 +5,31 @@ from app.gateway.chat_gateway import ChatGateway
 
 # Offline deterministic glossary for financial Hindi to ensure 100% zero-cost resilience
 HINDI_FINANCIAL_GLOSSARY = [
-    (r"\bकच्चे तेल\b", "crude oil"),
-    (r"\bकच्चा तेल\b", "crude oil"),
-    (r"\bकीमतों में\b", "in prices"),
-    (r"\bकीमत\b", "price"),
-    (r"\bबढ़ोतरी\b", "surge / increase"),
-    (r"\bगिरावट\b", "fall / slump"),
-    (r"\bभारतीय रिजर्व बैंक\b", "Reserve Bank of India (RBI)"),
-    (r"\bआरबीआई\b", "RBI"),
-    (r"\bरेपो रेट\b", "repo rate"),
-    (r"\bब्याज दर(ों)?\b", "interest rate(s)"),
-    (r"\bमुद्रास्फीति\b", "inflation"),
-    (r"\bमहंगाई\b", "inflation"),
-    (r"\bरुपया\b", "Indian Rupee (INR)"),
-    (r"\bअमेरिकी डॉलर\b", "US Dollar (USD)"),
-    (r"\bशेयर बाजार\b", "stock market"),
-    (r"\bसेंसेक्स\b", "Sensex"),
-    (r"\bनिफ्टी\b", "Nifty"),
-    (r"\bघाटा\b", "deficit / loss"),
-    (r"\bमुनाफा\b", "profit"),
-    (r"\bकंपनियां\b", "companies"),
-    (r"\bकंपनी\b", "company"),
-    (r"\bनिर्यात\b", "exports"),
-    (r"\bआयात\b", "imports"),
-    (r"\bप्रतिबंध\b", "tariffs / sanctions"),
-    (r"\bशुल्क\b", "duty / tariff"),
+    (r"(?<![\u0900-\u097f])कच्चे तेल(?![\u0900-\u097f])", "crude oil"),
+    (r"(?<![\u0900-\u097f])कच्चा तेल(?![\u0900-\u097f])", "crude oil"),
+    (r"(?<![\u0900-\u097f])कीमतों में(?![\u0900-\u097f])", "in prices"),
+    (r"(?<![\u0900-\u097f])कीमत(?![\u0900-\u097f])", "price"),
+    (r"(?<![\u0900-\u097f])बढ़ोतरी(?![\u0900-\u097f])", "surge / increase"),
+    (r"(?<![\u0900-\u097f])गिरावट(?![\u0900-\u097f])", "fall / slump"),
+    (r"(?<![\u0900-\u097f])भारतीय रिजर्व बैंक(?![\u0900-\u097f])", "Reserve Bank of India (RBI)"),
+    (r"(?<![\u0900-\u097f])आरबीआई(?![\u0900-\u097f])", "RBI"),
+    (r"(?<![\u0900-\u097f])रेपो रेट(?![\u0900-\u097f])", "repo rate"),
+    (r"(?<![\u0900-\u097f])ब्याज दर(ों)?(?![\u0900-\u097f])", "interest rate(s)"),
+    (r"(?<![\u0900-\u097f])मुद्रास्फीति(?![\u0900-\u097f])", "inflation"),
+    (r"(?<![\u0900-\u097f])महंगाई(?![\u0900-\u097f])", "inflation"),
+    (r"(?<![\u0900-\u097f])रुपया(?![\u0900-\u097f])", "Indian Rupee (INR)"),
+    (r"(?<![\u0900-\u097f])अमेरिकी डॉलर(?![\u0900-\u097f])", "US Dollar (USD)"),
+    (r"(?<![\u0900-\u097f])शेयर बाजार(?![\u0900-\u097f])", "stock market"),
+    (r"(?<![\u0900-\u097f])सेंसेक्स(?![\u0900-\u097f])", "Sensex"),
+    (r"(?<![\u0900-\u097f])निफ्टी(?![\u0900-\u097f])", "Nifty"),
+    (r"(?<![\u0900-\u097f])घाटा(?![\u0900-\u097f])", "deficit / loss"),
+    (r"(?<![\u0900-\u097f])मुनाफा(?![\u0900-\u097f])", "profit"),
+    (r"(?<![\u0900-\u097f])कंपनियां(?![\u0900-\u097f])", "companies"),
+    (r"(?<![\u0900-\u097f])कंपनी(?![\u0900-\u097f])", "company"),
+    (r"(?<![\u0900-\u097f])निर्यात(?![\u0900-\u097f])", "exports"),
+    (r"(?<![\u0900-\u097f])आयात(?![\u0900-\u097f])", "imports"),
+    (r"(?<![\u0900-\u097f])प्रतिबंध(?![\u0900-\u097f])", "tariffs / sanctions"),
+    (r"(?<![\u0900-\u097f])शुल्क(?![\u0900-\u097f])", "duty / tariff"),
 ]
 
 
@@ -91,8 +91,8 @@ class MultiLingualProcessor:
             )
             try:
                 res = await chat_gateway.chat([{"role": "user", "content": prompt}], max_tokens=250)
-                if res and res.content and len(res.content.strip()) > 5:
-                    return res.content.strip(), "hi", original_text
+                if isinstance(res, str) and len(res.strip()) > 5:
+                    return res.strip(), "hi", original_text
             except Exception:
                 pass
 

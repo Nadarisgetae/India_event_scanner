@@ -1,26 +1,66 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, EmptyState, EmptyStates, BucketDot } from '@/components';
-import { ArrowLeft, Search, Filter, Download, Trash2, ExternalLink, Plus, Building2, TrendingUp, Layers } from 'lucide-react';
+import { Card, Button, Badge, EmptyStates, ConfirmModal, useToast } from '@/components';
+import { ArrowLeft, Search, Download, Trash2, Building2, TrendingUp, ExternalLink, AlertCircle } from 'lucide-react';
 import { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getStoredReports, deleteStoredReport } from '@/utils/storage';
+import { apiClient } from '@/api/client';
 import type { SavedReport } from '@/types';
 
 export function ReportsHistory() {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [reports, setReports] = useState<SavedReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | 'market' | 'company'>('all');
   const [depthFilter, setDepthFilter] = useState<string>('all');
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const loadReports = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await apiClient.fetchReports(100);
+      setReports(
+        (list || []).map((r: any) => ({
+          id: r.id,
+          type: r.type,
+          title: r.title,
+          symbol: r.symbol,
+          created_at: r.created_at || '',
+          date: r.created_at ? String(r.created_at).split(/[T ]/)[0] : 'Recent',
+          depth: r.depth || 'standard',
+        }))
+      );
+    } catch (err: any) {
+      setError(err.message || 'Failed to load reports from FastAPI SQLite storage.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    setReports(getStoredReports());
+    loadReports();
   }, []);
 
-  const handleDelete = (id: string, e: React.MouseEvent) => {
+  const handleRequestDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm(`Delete report ${id} from your saved history?`)) {
-      const updated = deleteStoredReport(id);
-      setReports(updated);
+    setPendingDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!pendingDeleteId) return;
+    setDeleting(true);
+    try {
+      await apiClient.deleteReport(pendingDeleteId);
+      setReports((prev) => prev.filter((r) => r.id !== pendingDeleteId));
+      addToast({ type: 'success', title: 'Report deleted', message: `${pendingDeleteId} removed from database.` });
+      setPendingDeleteId(null);
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Delete failed', message: err.message || 'Failed to delete report.' });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -28,23 +68,22 @@ export function ReportsHistory() {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(reports, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `india-event-reports-history-${new Date().toISOString().split('T')[0]}.json`);
+    downloadAnchor.setAttribute('download', `india-event-reports-${new Date().toISOString().split('T')[0]}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
   };
 
   const filteredReports = useMemo(() => {
-    return reports.filter(r => {
+    return reports.filter((r) => {
       const matchesSearch =
         !search.trim() ||
         r.title.toLowerCase().includes(search.toLowerCase()) ||
         r.id.toLowerCase().includes(search.toLowerCase()) ||
-        (r.company && r.company.toLowerCase().includes(search.toLowerCase()));
+        (r.symbol && r.symbol.toLowerCase().includes(search.toLowerCase()));
 
       const matchesType = typeFilter === 'all' || r.type.toLowerCase() === typeFilter;
       const matchesDepth = depthFilter === 'all' || r.depth.toLowerCase() === depthFilter;
-
       return matchesSearch && matchesType && matchesDepth;
     });
   }, [reports, search, typeFilter, depthFilter]);
@@ -57,8 +96,8 @@ export function ReportsHistory() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-display text-2xl font-bold text-text">Reports History</h1>
-            <p className="text-text-muted">Browse, inspect, and export your simulated and generated event impact reports</p>
+            <h1 className="text-display text-2xl font-bold text-text">Saved Reports History</h1>
+            <p className="text-text-muted">Browse, inspect, and export reports persisted in backend SQLite</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -71,7 +110,13 @@ export function ReportsHistory() {
         </div>
       </div>
 
-      {/* Search and Filters */}
+      {error && (
+        <div className="flex items-start gap-2.5 p-3.5 rounded-lg bg-bucket-danger-bg border border-bucket-danger-border text-bucket-danger text-sm">
+          <AlertCircle className="h-4 w-4 flex-shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
       <Card variant="outlined" padding="md">
         <div className="flex flex-col sm:flex-row gap-4 items-center justify-between">
           <div className="relative flex-1 w-full">
@@ -80,7 +125,7 @@ export function ReportsHistory() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search reports by title, ticker, or ID (e.g. MA-1, Asian Paints, Tariffs)..."
+              placeholder="Search reports by title, ticker, or ID..."
               className="w-full px-3.5 py-2 pl-9 text-sm rounded-md border border-border bg-surface text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
@@ -109,119 +154,70 @@ export function ReportsHistory() {
               <option value="deep">Deep</option>
             </select>
 
-            <Button variant="outline" size="sm" onClick={handleExportAll} className="text-xs">
-              <Download className="h-3.5 w-3.5 mr-1" /> Export JSON
+            <Button variant="outline" size="sm" onClick={handleExportAll} className="text-xs" disabled={reports.length === 0}>
+              <Download className="h-3.5 w-3.5 mr-1" /> Export Index JSON
             </Button>
           </div>
         </div>
       </Card>
 
-      {/* Reports List */}
-      {filteredReports.length === 0 ? (
-        <Card variant="default" padding="lg" className="text-center py-12">
-          <p className="text-text-muted text-sm">No saved reports matched your filters.</p>
-          {(search || typeFilter !== 'all' || depthFilter !== 'all') && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setSearch('');
-                setTypeFilter('all');
-                setDepthFilter('all');
-              }}
-              className="mt-2 text-brand text-xs"
-            >
-              Reset search & filters
-            </Button>
-          )}
+      {loading ? (
+        <Card variant="outlined" padding="lg">
+          <p className="text-sm text-text-muted text-center">Loading reports from FastAPI SQLite...</p>
         </Card>
+      ) : filteredReports.length === 0 ? (
+        reports.length > 0
+          ? EmptyStates.noSearchResults(search || `${typeFilter} / ${depthFilter}`)
+          : EmptyStates.noReports()
       ) : (
-        <Card variant="default" padding="none">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border bg-surface-2/60 text-left text-xs font-semibold uppercase tracking-wider text-text-muted">
-                  <th className="px-4 py-3">Report</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Company / Focus</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Depth</th>
-                  <th className="px-4 py-3">Bucket Distribution</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredReports.map((report) => {
-                  const isMarket = report.type.toLowerCase() === 'market';
-                  const reportUrl = isMarket ? `/market/report/${report.id}` : `/company/report/${report.id}`;
-
-                  return (
-                    <tr
-                      key={report.id}
-                      onClick={() => navigate(reportUrl)}
-                      className="border-b border-border hover:bg-surface-2 cursor-pointer transition-colors"
-                    >
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-text hover:text-brand transition-colors">{report.title}</div>
-                        <div className="text-xs font-mono text-text-muted mt-0.5">{report.id}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge variant={isMarket ? 'outline' : 'subtle'} size="sm" className={isMarket ? 'border-brand text-brand' : 'bg-surface-2 text-text'}>
-                          {isMarket ? 'Market' : 'Company'}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-text-muted">
-                        {report.company ? (
-                          <span className="font-medium text-text">{report.company}</span>
-                        ) : (
-                          <span className="italic text-text-muted">Nifty 50 Universe</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-text-muted">{report.date}</td>
-                      <td className="px-4 py-3">
-                        <Badge variant="subtle" size="sm" className="capitalize text-xs">
-                          {report.depth}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-1.5" title="Danger / Negative / Neutral / Positive / Gain">
-                          <span className="inline-block w-2.5 h-2.5 rounded-full bg-bucket-danger" />
-                          <span className="text-xs text-text-muted font-mono">{report.bucket_counts?.danger || 0}</span>
-                          <span className="text-text-muted/40">·</span>
-                          <span className="inline-block w-2.5 h-2.5 rounded-full bg-bucket-positive" />
-                          <span className="text-xs text-text-muted font-mono">{report.bucket_counts?.positive || 0}</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => navigate(reportUrl)}
-                            aria-label={`Open report ${report.id}`}
-                            className="h-8 w-8 text-text-muted hover:text-brand"
-                          >
-                            <ExternalLink className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => handleDelete(report.id, e)}
-                            aria-label={`Delete report ${report.id}`}
-                            className="h-8 w-8 text-text-muted hover:text-bucket-danger"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <div className="space-y-3">
+          {filteredReports.map((report) => (
+            <Card
+              key={report.id}
+              variant="outlined"
+              padding="md"
+              className="hover:border-brand/50 hover:bg-surface-2 transition-colors cursor-pointer"
+              onClick={() => navigate(report.type === 'market' ? `/market/report/${encodeURIComponent(report.id)}` : `/company/report/${encodeURIComponent(report.id)}`)}
+            >
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
+                    <Badge variant="outline" size="sm" className="capitalize">{report.type}</Badge>
+                    <Badge variant="subtle" size="sm" className="capitalize">{report.depth}</Badge>
+                    {report.symbol && <Badge variant="subtle" size="sm">{report.symbol}</Badge>}
+                    <span className="text-xs font-mono text-text-muted">{report.id}</span>
+                    <span className="text-xs text-text-muted">· {report.date}</span>
+                  </div>
+                  <h3 className="font-medium text-text truncate">{report.title}</h3>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => handleRequestDelete(report.id, e)}
+                    className="text-bucket-danger hover:bg-bucket-danger-bg"
+                    aria-label={`Delete ${report.id}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                  <ExternalLink className="h-4 w-4 text-text-muted" />
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
       )}
+
+      <ConfirmModal
+        isOpen={pendingDeleteId !== null}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={confirmDelete}
+        title="Delete Saved Report?"
+        message={`This will permanently remove report ${pendingDeleteId} from SQLite storage.`}
+        confirmLabel="Delete Report"
+        variant="danger"
+        loading={deleting}
+      />
     </div>
   );
 }

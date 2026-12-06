@@ -18,7 +18,7 @@ export function Skeleton({ className, variant = 'text', width, height, lines = 1
 
   if (variant === 'card') {
     return (
-      <div className={clsx('animate-pulse bg-surface border border-border rounded-lg', className)} {...props}>
+      <div className={clsx('animate-pulse bg-surface border border-border rounded-lg p-5', className)} {...props}>
         <div className="h-8 bg-surface-2 rounded mb-3" style={{ width: '60%' }} />
         <div className="h-4 bg-surface-2 rounded mb-2" style={{ width: '40%' }} />
         <div className="h-4 bg-surface-2 rounded mb-2" style={{ width: '80%' }} />

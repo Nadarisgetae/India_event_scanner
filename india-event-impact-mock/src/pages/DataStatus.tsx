@@ -1,88 +1,108 @@
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, Skeleton } from '@/components';
-import { ArrowLeft, RefreshCw, Database, HardDrive, Globe, FileText, AlertTriangle, CheckCircle, WifiOff, Server } from 'lucide-react';
+import { Card, Button, Badge, Skeleton } from '@/components';
+import { ArrowLeft, RefreshCw, Database, HardDrive, Globe, FileText, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { mockApi } from '@/api/mockApi';
-import { useState } from 'react';
+import { apiClient } from '@/api/client';
+import { useState, useEffect } from 'react';
 
 export function DataStatus() {
   const navigate = useNavigate();
   const [dataStatus, setDataStatus] = useState<any>(null);
   const [refreshing, setRefreshing] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const loadData = async () => {
+    setError(null);
     try {
-      const data = await mockApi.getDataStatus();
+      const data = await apiClient.fetchDataStatus();
       setDataStatus(data);
-    } catch (e) {
-      console.error('Failed to load data status', e);
+    } catch (e: any) {
+      setError(e.message || 'Failed to load data status from FastAPI backend.');
     }
   };
 
-  if (!dataStatus) loadData();
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const handleRefresh = async (sourceName: string) => {
     setRefreshing(sourceName);
     try {
-      await mockApi.refreshDataSource(sourceName);
+      await apiClient.refreshDataSource(sourceName);
       await loadData();
+    } catch (e: any) {
+      setError(e.message || `Refresh failed for ${sourceName}`);
     } finally {
       setRefreshing(null);
     }
   };
 
-  const statusIcon = (status: string) => {
-    switch (status) {
-      case 'ok': return <CheckCircle className="h-4 w-4 text-bucket-positive" />;
-      case 'degraded': return <AlertTriangle className="h-4 w-4 text-bucket-negative" />;
-      case 'down': return <WifiOff className="h-4 w-4 text-bucket-danger" />;
-      default: return <Server className="h-4 w-4 text-text-muted" />;
-    }
-  };
-
-  const statusBadge = (status: string) => {
-    switch (status) {
-      case 'ok': return <Badge variant="subtle" className="bg-bucket-positive-bg text-bucket-positive">Healthy</Badge>;
-      case 'degraded': return <Badge variant="subtle" className="bg-bucket-negative-bg text-bucket-negative">Degraded</Badge>;
-      case 'down': return <Badge variant="subtle" className="bg-bucket-danger-bg text-bucket-danger">Down</Badge>;
-      default: return <Badge variant="subtle">Unknown</Badge>;
-    }
-  };
-
   const dataCategories = [
-    { key: 'prices', label: 'Prices', icon: Database, desc: 'NSE/BSE bhavcopy, intraday, adjusted' },
-    { key: 'fundamentals', label: 'Fundamentals', icon: HardDrive, desc: 'Financial statements, ratios, estimates' },
-    { key: 'news', label: 'News', icon: Globe, desc: 'RSS feeds, sentiment, materiality' },
-    { key: 'macro', label: 'Macro', icon: FileText, desc: 'RBI, MoSPI, World Bank, FRED' },
-    { key: 'filings', label: 'Filings', icon: FileText, desc: 'Corporate announcements, disclosures' },
-    { key: 'knowledge_base', label: 'Knowledge Base', icon: Database, desc: 'Sector matrix, company profiles' },
+    { key: 'prices', label: 'Prices', icon: Database, desc: 'NSE/BSE OHLCV via yfinance + Parquet cache' },
+    { key: 'fundamentals', label: 'Fundamentals', icon: HardDrive, desc: 'Balance sheet, leverage & sector ratios' },
+    { key: 'news', label: 'News Feeds', icon: Globe, desc: 'Indian financial RSS streams & sentiment' },
+    { key: 'macro', label: 'Macro Indicators', icon: FileText, desc: 'Nifty, Sensex, VIX, USD/INR, Brent, Gold' },
+    { key: 'knowledge_base', label: 'Knowledge Base', icon: Database, desc: 'Sector × 12-channel prior matrix' },
   ];
 
-  if (!dataStatus) {
+  if (!dataStatus && !error) {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="flex items-center gap-4 mb-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div><h1 className="text-display text-2xl font-bold text-text">Data Status</h1><p className="text-text-muted">Freshness, coverage, and source health</p></div>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Go back"><ArrowLeft className="h-5 w-5" /></Button>
+          <div><h1 className="text-display text-2xl font-bold text-text">Data Status</h1><p className="text-text-muted">Live backend cache, SQLite database & feed health</p></div>
         </div>
         <Card variant="default" padding="lg"><Skeleton variant="card" /></Card>
       </div>
     );
   }
 
+  const sources = dataStatus?.sources || {};
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <div><h1 className="text-display text-2xl font-bold text-text">Data Status</h1><p className="text-text-muted">Freshness, coverage, and source health</p></div>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} aria-label="Go back"><ArrowLeft className="h-5 w-5" /></Button>
+          <div>
+            <h1 className="text-display text-2xl font-bold text-text">Data Status</h1>
+            <p className="text-text-muted">Live backend storage, SQLite database & feed freshness</p>
+          </div>
         </div>
-        <Button variant="outline" onClick={loadData} disabled={!!refreshing}><RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh All</Button>
+        <Button variant="outline" onClick={loadData} disabled={!!refreshing}>
+          <RefreshCw className={`h-4 w-4 mr-1 ${refreshing ? 'animate-spin' : ''}`} /> Refresh View
+        </Button>
       </div>
 
-      {/* Category Cards */}
+      {error && (
+        <div className="p-3 rounded-lg bg-bucket-danger-bg border border-bucket-danger-border text-bucket-danger text-sm flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4" /> {error}
+        </div>
+      )}
+
+      {dataStatus && (
+        <Card variant="outlined" padding="md">
+          <div className="grid gap-4 sm:grid-cols-3 text-sm">
+            <div>
+              <p className="text-text-muted text-xs">SQLite Database Size</p>
+              <p className="font-mono font-semibold text-text">{dataStatus.sqlite_size_kb} KB</p>
+            </div>
+            <div>
+              <p className="text-text-muted text-xs">Cached Price Parquet Files</p>
+              <p className="font-mono font-semibold text-text">{dataStatus.cached_price_tickers_count} tickers</p>
+            </div>
+            <div>
+              <p className="text-text-muted text-xs">Default Free LLM Model</p>
+              <p className="font-mono text-xs font-semibold text-brand truncate">{dataStatus.free_model_default || 'N/A'}</p>
+            </div>
+          </div>
+        </Card>
+      )}
+
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {dataCategories.map((cat) => {
-          const data = dataStatus[cat.key];
+          const info = sources[cat.key] || {};
+          const isStale = Boolean(info.stale_warning);
+          const coverage = info.coverage_pct ?? 100;
           return (
             <Card key={cat.key} variant="default" padding="lg">
               <div className="flex items-start justify-between mb-4">
@@ -90,61 +110,40 @@ export function DataStatus() {
                   <cat.icon className="h-6 w-6 text-brand" />
                   <div>
                     <h3 className="font-medium text-text">{cat.label}</h3>
-                    <p className="text-sm text-text-muted">{cat.desc}</p>
+                    <p className="text-xs text-text-muted">{cat.desc}</p>
                   </div>
                 </div>
-                {statusBadge(data?.stale_warning ? 'degraded' : 'ok')}
+                <Badge
+                  variant="subtle"
+                  className={isStale
+                    ? 'bg-bucket-negative-bg text-bucket-negative'
+                    : 'bg-bucket-positive-bg text-bucket-positive'}
+                >
+                  {isStale ? 'Pending Sync' : 'Live'}
+                </Badge>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2 text-sm">
-                <div><p className="text-text-muted">Last Refresh</p><p className="font-mono text-nums">{data?.last_refresh ? new Date(data.last_refresh).toLocaleString() : '—'}</p></div>
-                <div><p className="text-text-muted">Coverage</p><p className="font-mono text-nums">{data?.coverage_pct?.toFixed(1) || '—'}%</p></div>
-                {data?.stale_warning && (
-                  <div className="sm:col-span-2 p-2 bg-bucket-negative-bg border border-bucket-negative-border rounded text-bucket-negative text-xs">
-                    <AlertTriangle className="h-3 w-3 inline mr-1" /> Stale data warning
-                  </div>
-                )}
+              <div className="space-y-2 text-xs">
+                <div>
+                  <p className="text-text-muted">Source</p>
+                  <p className="font-medium text-text">{info.source || 'FastAPI Service'}</p>
+                </div>
+                <div>
+                  <p className="text-text-muted">Last Sync</p>
+                  <p className="font-mono">{info.last_refresh ? new Date(info.last_refresh).toLocaleTimeString() : 'Not yet synced'}</p>
+                </div>
+                <div>
+                  <p className="text-text-muted">Coverage</p>
+                  <p className="font-mono">{coverage}% · {info.detail || ''}</p>
+                </div>
               </div>
-              <Button variant="outline" size="sm" className="mt-3 w-full" onClick={() => handleRefresh(cat.key)} disabled={refreshing === cat.key}>
-                {refreshing === cat.key ? <RefreshCw className="h-4 w-4 animate-spin mr-1" /> : <RefreshCw className="h-4 w-4 mr-1" />} Refresh
+              <Button variant="outline" size="sm" className="mt-4 w-full" onClick={() => handleRefresh(cat.key)} disabled={refreshing === cat.key}>
+                <RefreshCw className={`h-3.5 w-3.5 mr-1 ${refreshing === cat.key ? 'animate-spin' : ''}`} />
+                Refresh {cat.label}
               </Button>
             </Card>
           );
         })}
       </div>
-
-      {/* Source Health Table */}
-      <Card variant="default" padding="lg">
-        <CardHeader>
-          <CardTitle>Source Health Details</CardTitle>
-          <CardDescription>Per-source status and last successful fetch</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-text-muted">
-                  <th className="px-4 py-2">Source</th>
-                  <th className="px-4 py-2">Type</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2">Last Success</th>
-                  <th className="px-4 py-2">Error</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dataStatus.source_health?.map((source: any) => (
-                  <tr key={source.name} className="border-b border-border">
-                    <td className="px-4 py-3 font-medium">{source.name}</td>
-                    <td className="px-4 py-3"><Badge variant="subtle" size="sm">{source.type}</Badge></td>
-                    <td className="px-4 py-3">{statusBadge(source.status)}</td>
-                    <td className="px-4 py-3 text-text-muted">{source.last_success ? new Date(source.last_success).toLocaleString() : 'Never'}</td>
-                    <td className="px-4 py-3 text-text-muted text-sm max-w-xs truncate">{source.error || '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

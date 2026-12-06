@@ -1,47 +1,28 @@
-import React from 'react';
 import { 
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, Cell 
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell 
 } from 'recharts';
 import { Activity, AlertTriangle, ShieldCheck, TrendingDown, DollarSign } from 'lucide-react';
 import { Card } from './Card';
 import { Badge } from './Badge';
-
-interface MonteCarloBin {
-  bin_label: string;
-  bin_center: number;
-  count: number;
-  probability_pct: number;
-}
-
-interface MonteCarloSimulation {
-  simulations_count: number;
-  base_ebitda_cr: number;
-  expected_ebitda_cr: number;
-  base_margin_pct: number;
-  expected_margin_pct: number;
-  margin_contraction_bps: number;
-  ebitda_drawdown_p5_cr: number;
-  ebitda_drawdown_p1_cr: number;
-  var_95_drawdown_pct: number;
-  var_99_drawdown_pct: number;
-  prob_negative_ebitda_pct: number;
-  prob_covenant_breach_pct: number;
-  interest_coverage_base: number;
-  interest_coverage_p5: number;
-  cash_runway_months_p5: number;
-  distribution_bins: MonteCarloBin[];
-  summary_interpretation: string;
-}
+import type { MonteCarloSimulation } from '@/types';
 
 interface MonteCarloChartProps {
   simulation?: MonteCarloSimulation;
-  symbol: string;
+  symbol?: string;
 }
 
 export function MonteCarloChart({ simulation, symbol }: MonteCarloChartProps) {
   if (!simulation || !simulation.distribution_bins || simulation.distribution_bins.length === 0) {
     return null;
   }
+
+  const simCount = Number.isFinite(simulation.simulations_count) ? simulation.simulations_count : 10000;
+  const bps = Number.isFinite(simulation.margin_contraction_bps) ? simulation.margin_contraction_bps : 0;
+  const drawdownP5Cr = Number.isFinite(simulation.ebitda_drawdown_p5_cr) ? Math.round(simulation.ebitda_drawdown_p5_cr) : 0;
+  const var95 = Number.isFinite(simulation.var_95_drawdown_pct) ? simulation.var_95_drawdown_pct : 0;
+  const breachProb = Number.isFinite(simulation.prob_covenant_breach_pct) ? simulation.prob_covenant_breach_pct : 0;
+  const runwayMo = Number.isFinite(simulation.cash_runway_months_p5) ? simulation.cash_runway_months_p5 : 0;
+  const isExpansion = bps < 0;
 
   return (
     <Card className="p-6 mb-8 border border-border bg-surface">
@@ -51,82 +32,82 @@ export function MonteCarloChart({ simulation, symbol }: MonteCarloChartProps) {
             <Activity className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-foreground">
-              Parametric Monte Carlo Earnings & Margin Simulation
+            <h3 className="text-base font-bold text-text">
+              Parametric Monte Carlo Earnings & Margin Simulation{symbol ? ` — ${symbol}` : ''}
             </h3>
-            <p className="text-xs text-muted-foreground">
-              10,000 stochastic shock iterations modeling commodity inflation, FX drift, and price pass-through
+            <p className="text-xs text-text-muted">
+              {simCount.toLocaleString()} stochastic shock iterations modeling commodity inflation, FX drift, and price pass-through
             </p>
           </div>
         </div>
         <Badge variant="subtle" className="self-start sm:self-center">
-          10,000 Paths Vectorized
+          {simCount.toLocaleString()} Paths Vectorized
         </Badge>
       </div>
 
       {/* KPI Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-5">
-        <div className="p-3.5 rounded-lg bg-surface-alt border border-border">
-          <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
-            <TrendingDown className="h-3.5 w-3.5 text-warning" />
+        <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
+          <span className="text-[11px] font-medium text-text-muted flex items-center gap-1">
+            <TrendingDown className="h-3.5 w-3.5 text-bucket-negative" />
             Expected Margin Shift
           </span>
-          <div className="text-lg font-bold mt-1 text-foreground">
+          <div className="text-lg font-bold mt-1 text-text text-mono">
             {simulation.expected_margin_pct}%
-            <span className="text-xs font-normal text-muted-foreground ml-1.5">
+            <span className="text-xs font-normal text-text-muted ml-1.5">
               (from {simulation.base_margin_pct}%)
             </span>
           </div>
-          <span className="text-[11px] text-danger font-medium mt-0.5 block">
-            -{simulation.margin_contraction_bps} bps contraction
+          <span className={`text-[11px] font-medium mt-0.5 block ${isExpansion ? 'text-bucket-positive' : 'text-bucket-danger'}`}>
+            {isExpansion ? `+${Math.abs(bps)} bps expansion` : `${-bps} bps contraction`}
           </span>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-surface-alt border border-border">
-          <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
-            <AlertTriangle className="h-3.5 w-3.5 text-danger" />
+        <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
+          <span className="text-[11px] font-medium text-text-muted flex items-center gap-1">
+            <AlertTriangle className="h-3.5 w-3.5 text-bucket-danger" />
             Value at Risk (95% VaR)
           </span>
-          <div className="text-lg font-bold mt-1 text-danger">
-            -{simulation.var_95_drawdown_pct}%
+          <div className="text-lg font-bold mt-1 text-bucket-danger text-mono">
+            {var95 > 0 ? `-${var95}%` : `${var95}%`}
           </div>
-          <span className="text-[11px] text-muted-foreground mt-0.5 block">
-            Max expected EBITDA loss ₹{Math.round(simulation.base_ebitda_cr - simulation.ebitda_drawdown_p5_cr)} Cr
+          <span className="text-[11px] text-text-muted mt-0.5 block">
+            P5 EBITDA drawdown: ₹{drawdownP5Cr.toLocaleString()} Cr
           </span>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-surface-alt border border-border">
-          <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
+        <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
+          <span className="text-[11px] font-medium text-text-muted flex items-center gap-1">
             <ShieldCheck className="h-3.5 w-3.5 text-brand" />
             Covenant Breach Risk
           </span>
-          <div className={`text-lg font-bold mt-1 ${
-            simulation.prob_covenant_breach_pct > 10 ? 'text-danger' : 'text-success'
+          <div className={`text-lg font-bold mt-1 text-mono ${
+            breachProb > 10 ? 'text-bucket-danger' : 'text-bucket-positive'
           }`}>
-            {simulation.prob_covenant_breach_pct}%
+            {breachProb}%
           </div>
-          <span className="text-[11px] text-muted-foreground mt-0.5 block">
+          <span className="text-[11px] text-text-muted mt-0.5 block">
             P(Interest Coverage &lt; 1.5x)
           </span>
         </div>
 
-        <div className="p-3.5 rounded-lg bg-surface-alt border border-border">
-          <span className="text-[11px] font-medium text-muted-foreground flex items-center gap-1">
-            <DollarSign className="h-3.5 w-3.5 text-success" />
+        <div className="p-3.5 rounded-lg bg-surface-2 border border-border">
+          <span className="text-[11px] font-medium text-text-muted flex items-center gap-1">
+            <DollarSign className="h-3.5 w-3.5 text-bucket-positive" />
             Stressed Cash Buffer
           </span>
-          <div className="text-lg font-bold mt-1 text-foreground">
-            {simulation.cash_runway_months_p5} mo
+          <div className="text-lg font-bold mt-1 text-text text-mono">
+            {runwayMo} mo
           </div>
-          <span className="text-[11px] text-muted-foreground mt-0.5 block">
-            Runway at 95th %ile burn
+          <span className="text-[11px] text-text-muted mt-0.5 block">
+            Runway at 95th %ile stress
           </span>
         </div>
       </div>
 
       {/* Histogram of Margin Outcomes */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+        <div className="flex items-center justify-between text-xs text-text-muted mb-1">
           <span>Stressed Operating Margin Distribution (Probability Density)</span>
           <span>Baseline Margin: {simulation.base_margin_pct}%</span>
         </div>
@@ -136,24 +117,24 @@ export function MonteCarloChart({ simulation, symbol }: MonteCarloChartProps) {
             <BarChart data={simulation.distribution_bins} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
               <XAxis 
                 dataKey="bin_label" 
-                tick={{ fontSize: 9, fill: 'var(--muted-foreground)' }} 
+                tick={{ fontSize: 9, fill: 'var(--color-text-muted)' }} 
                 interval={1}
                 angle={-15}
                 textAnchor="end"
               />
               <YAxis 
-                tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }} 
+                tick={{ fontSize: 10, fill: 'var(--color-text-muted)' }} 
                 unit="%" 
               />
               <Tooltip 
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
-                    const data = payload[0].payload as MonteCarloBin;
+                    const data = payload[0].payload as MonteCarloSimulation['distribution_bins'][number];
                     return (
-                      <div className="bg-popover border border-border p-2 rounded shadow text-xs">
-                        <p className="font-semibold text-foreground">{data.bin_label}</p>
+                      <div className="bg-surface border border-border p-2 rounded shadow text-xs">
+                        <p className="font-semibold text-text">{data.bin_label}</p>
                         <p className="text-brand">Probability: {data.probability_pct}%</p>
-                        <p className="text-muted-foreground">{data.count.toLocaleString()} paths</p>
+                        <p className="text-text-muted">{data.count.toLocaleString()} paths</p>
                       </div>
                     );
                   }
@@ -179,7 +160,7 @@ export function MonteCarloChart({ simulation, symbol }: MonteCarloChartProps) {
 
       {/* Interpretation footer */}
       {simulation.summary_interpretation && (
-        <div className="mt-4 p-3.5 rounded-lg bg-surface-alt border border-border/80 text-xs text-foreground/90 leading-relaxed">
+        <div className="mt-4 p-3.5 rounded-lg bg-surface-2 border border-border text-xs text-text leading-relaxed">
           <span className="font-semibold text-brand mr-1.5">Simulation Interpretation:</span>
           {simulation.summary_interpretation}
         </div>
