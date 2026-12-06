@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, TrendingUp, Building2, FileText, BookOpen, HelpCircle, Sun, Moon, Zap, Menu, X } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Building2, FileText, HelpCircle, Sun, Moon, Zap, Menu, X } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { apiClient } from '@/api/client';
 
@@ -54,7 +54,6 @@ export function TopBar() {
     { path: '/market', label: 'Market Impact', icon: TrendingUp },
     { path: '/company', label: 'Company Impact', icon: Building2 },
     { path: '/reports', label: 'Reports', icon: FileText },
-    { path: '/knowledge/sectors', label: 'Knowledge Base', icon: BookOpen },
     { path: '/help', label: 'Help', icon: HelpCircle },
   ];
 

@@ -39,7 +39,7 @@ class KBManager:
     - 12 Macro Transmission Channels (channels.yaml)
     - 25-Sector Sensitivity Prior Matrix (sector_matrix.csv)
     - Strategic Response Levers (lever_library.yaml)
-    - 40 Historical Indian Macro Events (past_events.csv)
+    - Historical Indian Macro Events (past_events.csv)
     """
 
     def __init__(self, kb_dir: Optional[Path] = None):

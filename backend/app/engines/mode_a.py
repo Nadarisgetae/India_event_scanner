@@ -299,6 +299,8 @@ class ModeAEngine:
         # ----------------------------------------------------
         await emit("A6", "Sector Impact Matrix Synthesis", "in_progress", "Synthesizing multi-order sector scores and live AI research...")
         universe_companies = self.universe_mgr.get_all_companies()
+        if not universe_companies and hasattr(self.universe_mgr, "ensure_loaded"):
+            universe_companies = await self.universe_mgr.ensure_loaded()
         company_limit = 15 if depth == DepthMode.QUICK else (50 if depth == DepthMode.STANDARD else len(universe_companies))
 
         ai_synthesis: Optional[_ModeAAISynthesis] = None

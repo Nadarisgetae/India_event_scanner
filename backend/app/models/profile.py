@@ -68,3 +68,6 @@ class UniverseCompany(BaseModel):
     isin: Optional[str] = None
     industry: Optional[str] = None
     sub_industry: Optional[str] = None
+    exchange: Optional[str] = None
+    yf_symbol: Optional[str] = None
+    source: Optional[str] = None

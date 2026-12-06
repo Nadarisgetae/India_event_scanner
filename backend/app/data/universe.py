@@ -1,5 +1,6 @@
+import asyncio
 import json
-import os
+import sqlite3
 from pathlib import Path
 from typing import List, Optional, Dict
 from app.models.profile import UniverseCompany
@@ -37,45 +38,82 @@ SECTOR_TAXONOMY = {
 class UniverseManager:
     def __init__(self):
         self._universe: List[UniverseCompany] = []
-        self._load_seed_universe()
+        self._load_cached_live_universe()
 
-    def _load_seed_universe(self):
-        """Loads canonical universe seeded from verified Nifty data."""
-        seed_path = Path(settings.STORAGE_DIR) / "universe.json"
-        if not seed_path.exists():
-            # Check project root mock folder for optional seed
-            alt_seed = Path(__file__).resolve().parent.parent.parent.parent / "india-event-impact-mock" / "src" / "data" / "universe.json"
-            if alt_seed.exists():
-                seed_path = alt_seed
+    def _load_cached_live_universe(self):
+        """Loads previously fetched live Indian equities from local SQLite (no static/mock seed data)."""
+        db_path = Path(settings.SQLITE_PATH)
+        if not db_path.exists():
+            return
+        try:
+            with sqlite3.connect(str(db_path), timeout=2.0) as conn:
+                conn.row_factory = sqlite3.Row
+                cur = conn.execute(
+                    """
+                    SELECT symbol, yf_symbol, name, exchange, sector, industry, sub_industry,
+                           market_cap_bucket, resilience_band, tags_json, isin
+                    FROM resolved_companies
+                    ORDER BY market_cap DESC, symbol ASC
+                    """
+                )
+                rows = cur.fetchall()
+                loaded: List[UniverseCompany] = []
+                for r in rows:
+                    try:
+                        tags = json.loads(r["tags_json"] or "[]")
+                    except Exception:
+                        tags = []
+                    loaded.append(
+                        UniverseCompany(
+                            symbol=r["symbol"],
+                            name=r["name"],
+                            sector=r["sector"],
+                            market_cap_bucket=r["market_cap_bucket"] or "mid",
+                            resilience_band=r["resilience_band"] or "medium",
+                            tags=tags,
+                            isin=r["isin"],
+                            industry=r["industry"],
+                            sub_industry=r["sub_industry"] or r["industry"] or "",
+                            exchange=r["exchange"] or "NSE",
+                            yf_symbol=r["yf_symbol"] or f"{r['symbol']}.NS",
+                            source="cached",
+                        )
+                    )
+                if loaded:
+                    self._universe = loaded
+        except Exception:
+            pass
 
-        if seed_path.exists():
-            try:
-                with open(seed_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)
-                    self._universe = [UniverseCompany(**item) for item in data]
-                    return
-            except Exception:
-                pass
+    async def ensure_loaded(self, force_refresh: bool = False) -> List[UniverseCompany]:
+        """Populates live Indian equities from NSE / Yahoo Finance if not yet loaded."""
+        if self._universe and not force_refresh:
+            return self._universe
 
-        # Fallback core Nifty 50 companies if file not yet copied
-        self._universe = [
-            UniverseCompany(symbol="RELIANCE", name="Reliance Industries", sector="Oil & Gas", market_cap_bucket="large", resilience_band="high", tags=["integrated_oil", "petchem", "retail", "telecom"]),
-            UniverseCompany(symbol="TCS", name="Tata Consultancy Services", sector="IT Services", market_cap_bucket="large", resilience_band="high", tags=["export_oriented", "rupee_beneficiary", "low_debt"]),
-            UniverseCompany(symbol="HDFCBANK", name="HDFC Bank", sector="Banking", market_cap_bucket="large", resilience_band="high", tags=["rate_sensitive", "credit_growth", "retail_credit"]),
-            UniverseCompany(symbol="ASIANPAINT", name="Asian Paints", sector="Consumer Durables", market_cap_bucket="large", resilience_band="high", tags=["high_input_cost_sensitivity", "pricing_power"]),
-            UniverseCompany(symbol="INDIGO", name="InterGlobe Aviation", sector="Aviation", market_cap_bucket="large", resilience_band="medium", tags=["high_atf_sensitivity", "currency_sensitive"]),
-            UniverseCompany(symbol="INFY", name="Infosys", sector="IT Services", market_cap_bucket="large", resilience_band="high", tags=["export_oriented", "rupee_beneficiary"]),
-            UniverseCompany(symbol="MARUTI", name="Maruti Suzuki", sector="Automobile", market_cap_bucket="large", resilience_band="medium", tags=["input_cost_sensitivity", "domestic_demand"]),
-            UniverseCompany(symbol="SUNPHARMA", name="Sun Pharma", sector="Pharmaceuticals", market_cap_bucket="large", resilience_band="high", tags=["us_generics", "rupee_beneficiary"]),
-            UniverseCompany(symbol="TATAMOTORS", name="Tata Motors", sector="Automobile", market_cap_bucket="large", resilience_band="medium", tags=["jlr_exposure", "ev_leader"]),
-            UniverseCompany(symbol="HINDUNILVR", name="Hindustan Unilever", sector="Consumer Staples", market_cap_bucket="large", resilience_band="high", tags=["rural_demand", "pricing_power"]),
-        ]
+        from app.data.company_lookup import company_lookup
+
+        live_companies = await company_lookup.bootstrap_live_universe(limit=50, force_refresh=force_refresh)
+        if live_companies:
+            self._universe = live_companies
+        else:
+            self._load_cached_live_universe()
+        return self._universe
+
+    def upsert_company(self, company: UniverseCompany) -> None:
+        """Adds or updates a live-resolved company in the in-memory index."""
+        clean = company.symbol.upper().strip()
+        for idx, existing in enumerate(self._universe):
+            if existing.symbol.upper() == clean:
+                self._universe[idx] = company
+                return
+        self._universe.append(company)
 
     def get_all(self) -> List[UniverseCompany]:
+        if not self._universe:
+            self._load_cached_live_universe()
         return self._universe
 
     def get_all_companies(self) -> List[UniverseCompany]:
-        return self._universe
+        return self.get_all()
 
     def get_company(self, symbol: str) -> Optional[UniverseCompany]:
         clean = symbol.upper().replace(".NS", "").replace(".BO", "").strip()

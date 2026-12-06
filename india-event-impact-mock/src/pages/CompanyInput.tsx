@@ -13,7 +13,11 @@ export function CompanyInput() {
 
   const [universe, setUniverse] = useState<UniverseCompany[]>([]);
   const [search, setSearch] = useState('');
+  const [liveResults, setLiveResults] = useState<UniverseCompany[]>([]);
+  const [searchingLive, setSearchingLive] = useState(false);
+  const [resolvingSymbol, setResolvingSymbol] = useState<string | null>(null);
   const [selectedSymbol, setSelectedSymbol] = useState<string>(draft?.symbol || '');
+  const [selectedResolvedCompany, setSelectedResolvedCompany] = useState<UniverseCompany | null>(null);
   const [eventText, setEventText] = useState(draft?.eventText || '');
   const [depth, setDepth] = useState<'quick' | 'standard' | 'deep'>(draft?.depth || 'standard');
   const [loadingUniverse, setLoadingUniverse] = useState(true);
@@ -23,6 +27,7 @@ export function CompanyInput() {
   useEffect(() => {
     let active = true;
     const navState = location.state as { symbol?: string; eventText?: string } | null;
+    const initialSymbol = navState?.symbol || draft?.symbol || '';
     if (navState?.symbol) setSelectedSymbol(navState.symbol);
     if (navState?.eventText) setEventText(navState.eventText);
 
@@ -31,6 +36,14 @@ export function CompanyInput() {
         const data = await apiClient.fetchUniverse();
         if (!active) return;
         setUniverse(data);
+        if (initialSymbol && !data.some((c: UniverseCompany) => c.symbol === initialSymbol)) {
+          try {
+            const resolved = await apiClient.resolveCompany(initialSymbol);
+            if (active && resolved) setSelectedResolvedCompany(resolved);
+          } catch {
+            // Non-blocking fallback
+          }
+        }
       } catch (err: any) {
         if (active) setError(err.message || 'Unable to load company universe from FastAPI backend.');
       } finally {
@@ -43,20 +56,104 @@ export function CompanyInput() {
     };
   }, [location.state]);
 
+  useEffect(() => {
+    const q = search.trim();
+    if (q.length < 2) {
+      setLiveResults([]);
+      setSearchingLive(false);
+      return;
+    }
+
+    let active = true;
+    setSearchingLive(true);
+    const timer = setTimeout(async () => {
+      try {
+        const hits = await apiClient.searchIndianCompanies(q, 16);
+        if (active) setLiveResults(hits || []);
+      } catch {
+        if (active) setLiveResults([]);
+      } finally {
+        if (active) setSearchingLive(false);
+      }
+    }, 350);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [search]);
+
   const selectedCompany = useMemo(() => {
-    return universe.find((c) => c.symbol === selectedSymbol) || null;
-  }, [universe, selectedSymbol]);
+    return (
+      universe.find((c) => c.symbol === selectedSymbol) ||
+      (selectedResolvedCompany?.symbol === selectedSymbol ? selectedResolvedCompany : null) ||
+      liveResults.find((c) => c.symbol === selectedSymbol) ||
+      null
+    );
+  }, [universe, selectedResolvedCompany, liveResults, selectedSymbol]);
 
   const filteredCompanies = useMemo(() => {
-    if (!search.trim()) return universe.slice(0, 16);
-    const q = search.toLowerCase();
-    return universe.filter(
+    const q = search.trim().toLowerCase();
+    if (!q) return universe.slice(0, 16);
+
+    const localMatches = universe.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
         c.symbol.toLowerCase().includes(q) ||
         c.sector.toLowerCase().includes(q)
     );
-  }, [universe, search]);
+
+    const mergedMap = new Map<string, UniverseCompany>();
+    for (const c of liveResults) {
+      mergedMap.set(c.symbol.toUpperCase(), c);
+    }
+    for (const c of localMatches) {
+      const key = c.symbol.toUpperCase();
+      if (!mergedMap.has(key)) mergedMap.set(key, c);
+    }
+    return Array.from(mergedMap.values());
+  }, [universe, liveResults, search]);
+
+  const handleSelectCompany = async (company: UniverseCompany) => {
+    setSelectedSymbol(company.symbol);
+    setSelectedResolvedCompany(company);
+    setError(null);
+    if (company.sector === 'NSE Listed Equity') {
+      setResolvingSymbol(company.symbol);
+      try {
+        const enriched = await apiClient.resolveCompany(company.symbol);
+        if (enriched) {
+          setSelectedResolvedCompany(enriched);
+          setSelectedSymbol(enriched.symbol);
+        }
+      } catch {
+        // Keep basic NSE identity even if Yahoo enrichment is temporarily unavailable
+      } finally {
+        setResolvingSymbol(null);
+      }
+    }
+  };
+
+  const handleDirectResolve = async () => {
+    const raw = search.trim().toUpperCase();
+    if (!raw) return;
+    setResolvingSymbol(raw);
+    setError(null);
+    try {
+      const resolved = await apiClient.resolveCompany(raw);
+      if (resolved) {
+        setSelectedResolvedCompany(resolved);
+        setSelectedSymbol(resolved.symbol);
+        setLiveResults((prev) =>
+          prev.some((c) => c.symbol === resolved.symbol) ? prev : [resolved, ...prev]
+        );
+      }
+    } catch (err: any) {
+      setError(err?.message || `Could not find "${raw}" on NSE or BSE.`);
+    } finally {
+      setResolvingSymbol(null);
+    }
+  };
 
   const handleAnalyse = async () => {
     if (!selectedSymbol || !eventText.trim()) return;
@@ -111,7 +208,9 @@ export function CompanyInput() {
             1. Select Target Company
           </CardTitle>
           <CardDescription>
-            {loadingUniverse ? 'Loading universe from backend...' : `Search across ${universe.length} Indian equities`}
+            {loadingUniverse
+              ? 'Syncing live Indian equities from NSE & Yahoo Finance...'
+              : `Search any NSE / BSE listed company by name or ticker (${universe.length} live equities loaded)`}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -121,9 +220,12 @@ export function CompanyInput() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by company name, ticker or sector (e.g., Asian Paints, TCS, RELIANCE, Banking)..."
-              className="w-full px-4 py-3 pl-10 rounded-md border border-border bg-surface text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
+              placeholder="Search any NSE/BSE company by name or ticker (e.g., Trent, HAL, Zomato, BEL, BAJFINANCE)..."
+              className="w-full px-4 py-3 pl-10 pr-10 rounded-md border border-border bg-surface text-text placeholder-text-muted focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent text-sm"
             />
+            {searchingLive && (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-brand" />
+            )}
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4 max-h-64 overflow-y-auto pr-1">
@@ -133,7 +235,7 @@ export function CompanyInput() {
                 <button
                   key={c.symbol}
                   type="button"
-                  onClick={() => setSelectedSymbol(c.symbol)}
+                  onClick={() => handleSelectCompany(c)}
                   className={`p-3 rounded-lg border text-left transition-all ${
                     isSelected
                       ? 'border-brand bg-brand-light/40 text-brand shadow-sm ring-1 ring-brand'
@@ -141,14 +243,44 @@ export function CompanyInput() {
                   }`}
                 >
                   <div className="font-semibold text-sm truncate">{c.name}</div>
-                  <div className="flex items-center justify-between text-xs text-text-muted mt-1.5">
-                    <span className="font-mono font-medium">{c.symbol}</span>
-                    <Badge variant="subtle" size="sm" className="text-[10px]">{c.sector}</Badge>
+                  <div className="flex items-center justify-between gap-1 text-xs text-text-muted mt-1.5">
+                    <span className="font-mono font-medium truncate">
+                      {c.symbol}
+                      {c.exchange ? <span className="ml-1 text-[10px] opacity-75">· {c.exchange}</span> : null}
+                    </span>
+                    <Badge variant="subtle" size="sm" className="text-[10px] truncate max-w-[110px]">{c.sector}</Badge>
                   </div>
                 </button>
               );
             })}
           </div>
+
+          {search.trim().length >= 2 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted pt-1">
+              <span>
+                {searchingLive
+                  ? 'Searching live NSE & BSE listings...'
+                  : filteredCompanies.length === 0
+                    ? `No quick match for "${search.trim()}" yet.`
+                    : `Showing ${filteredCompanies.length} matching Indian ${filteredCompanies.length === 1 ? 'equity' : 'equities'}.`}
+              </span>
+              <button
+                type="button"
+                onClick={handleDirectResolve}
+                disabled={Boolean(resolvingSymbol)}
+                className="text-brand hover:underline font-medium inline-flex items-center gap-1 disabled:opacity-50"
+              >
+                {resolvingSymbol ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                    Resolving {resolvingSymbol}...
+                  </>
+                ) : (
+                  <>Look up &ldquo;{search.trim().toUpperCase()}&rdquo; live on NSE/BSE</>
+                )}
+              </button>
+            </div>
+          )}
 
           {selectedCompany && (
             <div className="p-4 bg-surface-2 rounded-lg border border-border/80 flex flex-wrap items-center justify-between gap-4">

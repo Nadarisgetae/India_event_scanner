@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,11 +13,13 @@ from app.api.routes_knowledge import router as knowledge_router
 from app.api.routes_system import router as system_router
 from app.api.routes_ws import router as ws_router
 from app.data.scheduler import scheduler
+from app.data.universe import universe_manager
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Ensure SQLite tables exist and start background scheduler
+    # Startup: Ensure SQLite tables exist, kick off live universe sync, and start scheduler
     await init_db()
+    asyncio.create_task(universe_manager.ensure_loaded())
     scheduler.start()
     yield
     # Shutdown: Stop scheduler cleanly

@@ -25,6 +25,7 @@ from app.enrichment.resilience import calculate_resilience_breakdown
 from app.enrichment.technicals import analyze_technicals_and_priced_in
 from app.enrichment.sentiment import extract_sector_or_company_sentiment
 from app.data.universe import UniverseManager, universe_manager
+from app.data.company_lookup import company_lookup
 from app.data.macro import MacroManager, macro_manager
 from app.data.prices import PriceManager, price_manager
 from app.data.fundamentals import FundamentalsManager, fundamentals_manager
@@ -126,6 +127,10 @@ class ModeBEngine:
         # ----------------------------------------------------
         await emit("B1", "Company Exposure Profile Ingestion", "in_progress", f"Resolving metadata and sector priors for {clean_symbol}...")
         comp_meta = self.universe_mgr.get_by_symbol(clean_symbol)
+        if comp_meta is None:
+            comp_meta = await company_lookup.resolve_company(symbol)
+            if comp_meta is not None and hasattr(self.universe_mgr, "upsert_company"):
+                self.universe_mgr.upsert_company(comp_meta)
         comp_name = comp_meta.name if comp_meta else clean_symbol
         comp_sector = comp_meta.sector if comp_meta else "Capital Goods"
         comp_sub = (comp_meta.sub_industry if comp_meta and comp_meta.sub_industry else "Core Operations")

@@ -93,18 +93,24 @@ class PriceManager:
 
             # Fetch at least '1y' from yfinance so shorter reads never overwrite long history
             fetch_period = period if period in ("2y", "5y", "max") else "1y"
-            try:
-                import yfinance as yf
-                t = yf.Ticker(ticker_str)
-                df = t.history(period=fetch_period)
-                if not df.empty:
-                    PRICES_DIR.mkdir(parents=True, exist_ok=True)
-                    tmp_path = file_path.with_name(f"{cache_key}.{os.getpid()}.{threading.get_ident()}.tmp.parquet")
-                    df.to_parquet(tmp_path)
-                    os.replace(tmp_path, file_path)
-                    return self._slice_period(df, period)
-            except Exception:
-                pass
+            raw_upper = symbol.strip().upper()
+            candidates = [ticker_str]
+            if not raw_upper.endswith(".NS") and not raw_upper.endswith(".BO") and not raw_upper.startswith("^") and "=" not in raw_upper:
+                candidates.append(f"{cache_key}.BO")
+
+            for cand_ticker in candidates:
+                try:
+                    import yfinance as yf
+                    t = yf.Ticker(cand_ticker)
+                    df = t.history(period=fetch_period)
+                    if not df.empty:
+                        PRICES_DIR.mkdir(parents=True, exist_ok=True)
+                        tmp_path = file_path.with_name(f"{cache_key}.{os.getpid()}.{threading.get_ident()}.tmp.parquet")
+                        df.to_parquet(tmp_path)
+                        os.replace(tmp_path, file_path)
+                        return self._slice_period(df, period)
+                except Exception:
+                    pass
 
             # If stale cache exists while offline, prefer stale real cache over synthetic series
             if file_path.exists():

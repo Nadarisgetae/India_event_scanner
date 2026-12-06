@@ -350,6 +350,10 @@ export interface UniverseCompany {
   price_series: number[]; // mini sparkline data
   resilience_band: 'high' | 'medium' | 'low';
   tags: string[];
+  exchange?: string;
+  yf_symbol?: string;
+  source?: string;
+  sub_industry?: string;
 }
 
 // --- Keys & Models ---

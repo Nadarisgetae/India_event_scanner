@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, Button, Badge, BucketBadge, BucketDot, Chip, ChannelChip, Tabs, TabsList, TabsTrigger, TabsContent, Skeleton, TableSkeleton, Drawer, useToast, CaseStudyStoryCard } from '@/components';
-import { ArrowLeft, Download, RefreshCw, Share2, ChevronRight, BarChart2, TrendingUp, AlertCircle, CheckCircle, Shield, Clock, Eye, FileText, Building2, Filter, X, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Download, RefreshCw, Share2, ChevronRight, BarChart2, TrendingUp, AlertCircle, CheckCircle, Shield, Clock, Eye, FileText, Building2, Filter, X } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { apiClient } from '@/api/client';
 import { saveCompanyDraft, saveMarketDraft } from '@/utils/storage';
@@ -980,17 +980,6 @@ export function MarketReport() {
               >
                 <Building2 className="h-4 w-4" />
                 Open Full Report for {selectedCompany.symbol}
-              </Button>
-
-              <Button
-                variant="outline"
-                className="w-full justify-center gap-2"
-                onClick={() => {
-                  navigate(`/knowledge/companies/${encodeURIComponent(selectedCompany.symbol)}`);
-                }}
-              >
-                <ExternalLink className="h-4 w-4" />
-                See Company Details
               </Button>
             </div>
           </div>

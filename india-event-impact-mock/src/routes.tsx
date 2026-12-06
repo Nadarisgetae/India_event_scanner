@@ -10,9 +10,6 @@ import { CompanyConfirm } from '@/pages/CompanyConfirm';
 import { CompanyRun } from '@/pages/CompanyRun';
 import { CompanyReport } from '@/pages/CompanyReport';
 import { ReportsHistory } from '@/pages/ReportsHistory';
-import { KnowledgeSectors } from '@/pages/KnowledgeSectors';
-import { KnowledgeCompanies } from '@/pages/KnowledgeCompanies';
-import { CompanyProfile } from '@/pages/CompanyProfile';
 import { Settings } from '@/pages/Settings';
 import { DataStatus } from '@/pages/DataStatus';
 import { Help } from '@/pages/Help';
@@ -37,10 +34,6 @@ export const router = createHashRouter([
       { path: 'company/report/:id', element: <CompanyReport /> },
       { path: 'reports', element: <ReportsHistory /> },
       { path: 'history', element: <ReportsHistory /> },
-      { path: 'knowledge', element: <KnowledgeSectors /> },
-      { path: 'knowledge/sectors', element: <KnowledgeSectors /> },
-      { path: 'knowledge/companies', element: <KnowledgeCompanies /> },
-      { path: 'knowledge/companies/:symbol', element: <CompanyProfile /> },
       { path: 'settings', element: <Settings /> },
       { path: 'data-status', element: <DataStatus /> },
       { path: 'help', element: <Help /> },

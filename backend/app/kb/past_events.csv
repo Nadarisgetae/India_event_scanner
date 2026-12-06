@@ -1,41 +1,94 @@
 date,title,event_type,magnitude,benchmark_outcome
+1991-07-24,1991 Economic Liberalisation Union Budget,fiscal,extreme,"India opened markets to private and foreign businesses, kicking off a multi-year stock market rally"
+1992-04-29,Harshad Mehta Banking Receipt Scam Unravels,regulatory,extreme,Sensex crashed over 12% in a single day and led to stronger SEBI market oversight
+1998-05-11,Pokhran-II Nuclear Tests and US Economic Sanctions,geopolitical,major,Sensex fell roughly 7% over the following days on foreign sanction worries before steadying
+2000-03-10,Global Dot-Com Bubble Peak and Tech Selloff,macro,extreme,Indian software and tech stocks declined sharply over the following year as global valuations cooled
+2001-03-30,Ketan Parekh Market Manipulation Crash,regulatory,extreme,Tech and midcap shares fell heavily as broker funding unwound and margin rules tightened
+2004-05-17,Surprise UPA-1 Election Outcome Black Monday Crash,political,extreme,Sensex dropped over 11% triggering trading halts before bouncing back once reforms were reaffirmed
+2008-07-11,Brent Crude Oil Hits All-Time Peak of $147/bbl,macro,extreme,"Fuel sellers, airlines, and paint companies took a steep margin hit while oil producers gained"
+2008-09-15,Lehman Brothers Collapse and Global Financial Crisis,monetary,extreme,Foreign investors pulled money out aggressively and Indian markets crashed nearly 60% from peak levels
+2009-01-07,Satyam Computer Services Accounting Fraud Confession,corporate,extreme,Satyam shares crashed 78% in one day and governance scrutiny tightened across Indian IT companies
+2009-05-18,UPA-2 Decisive Election Win Triggers Upper Circuit,political,extreme,Sensex surged 17.3% in minutes triggering a full-day upper circuit halt on reform optimism
+2011-08-05,S&P Downgrades US Sovereign Rating and Eurozone Debt Fears,macro,major,"Global risk-off selling hurt Indian metals, IT, and banking stocks across August 2011"
+2012-02-02,Supreme Court Cancels 122 Telecom 2G Licenses,regulatory,major,Telecom operators faced sharp balance-sheet uncertainty while surviving large carriers gained share
+2012-04-25,S&P Cuts India Credit Rating Outlook to Negative,fiscal,major,The Rupee slipped and banks and infrastructure stocks declined on deficit and inflation concerns
+2013-05-22,US Fed Taper Tantrum Triggers Rupee and Emerging Market Selloff,monetary,extreme,"Foreign funds exited Indian bonds and shares, pushing the Rupee to record lows near 68.85 per Dollar"
 2014-05-16,NDA General Election Victory 2014,political,major,Sensex hit record highs as investors expected stable government reforms and road/power building
+2014-11-27,OPEC Refuses Output Cut Triggering Global Oil Price Crash,macro,major,"Cheaper crude oil boosted airlines, paint makers, tyres, and fuel sellers while oil producers cooled"
+2015-01-15,RBI Delivers Surprise 25 bps Off-Cycle Repo Rate Cut,monetary,major,"Banks, auto makers, and housing stocks rallied on the start of an easier interest rate cycle"
+2015-04-01,MAT Retrospective Tax Dispute Rattles Foreign Investors,fiscal,major,Foreign investors pulled money out briefly over tax notices until government clarified FPI exemptions
 2015-08-24,China Yuan Devaluation and Global Market Selloff,monetary,major,Nifty dropped 5% in one day and metal companies saw sharp profit pressure
 2016-06-18,Raghuram Rajan Announces Exit as RBI Governor,monetary,moderate,The Rupee dipped briefly before foreign investment calmed down again
+2016-06-24,Brexit Referendum Shock Triggers Global Selloff,geopolitical,major,Nifty slipped over 2% and UK-exposed Indian auto and IT exporters dropped before steadying
+2016-09-29,Indian Army Cross-Border Surgical Strikes,geopolitical,moderate,Nifty dropped intraday on border tension fears before recovering quickly over the week
 2016-11-08,Demonetisation of Rs 500 and Rs 1000 Banknotes,monetary,extreme,Cash-heavy businesses like real estate and everyday goods dropped while private digital banks gained
+2016-11-09,US Presidential Election Surprise Victory of Donald Trump,political,major,Markets swung sharply before IT and pharmaceutical exporters adjusted to new US trade expectations
+2017-02-03,BSE Becomes India's First Listed Stock Exchange,corporate,moderate,Strong investor demand on listing day signaled growing retail participation in Indian capital markets
 2017-03-11,UP State Election Landmark Result,political,major,Markets rose strongly on confidence in steady government leadership and reforms
 2017-07-01,Goods and Services Tax (GST) National Rollout,fiscal,major,Large organized companies gained customers while small cash supply chains adjusted over several months
+2017-10-24,Government Announces Rs 2.11 Lakh Crore PSU Bank Recapitalisation,fiscal,extreme,Public sector bank stocks surged 20-30% in a single day as bad-loan capital worries eased
 2018-02-01,Union Budget Reintroduces 10% Long Term Capital Gains Tax,fiscal,moderate,Nifty slipped 4% over two weeks as investors adjusted to the new tax on stock gains
+2018-02-12,RBI Tightens Bad-Loan Rules with Revised Stressed Assets Circular,regulatory,major,Corporate-heavy banks recognized higher bad loans upfront while stronger retail banks outperformed
+2018-03-08,US Imposes 25% Steel and 10% Aluminium Import Tariffs,trade,major,Indian metal producers faced global trade uncertainty and export price swings
+2018-04-23,TCS Becomes First Indian Company to Cross $100 Billion Value,corporate,moderate,Large Indian IT exporters rallied on steady cloud contracts and a supportive US Dollar
 2018-08-01,Crude Spikes Past $85/bbl and Rupee Drops Past 73,macro,major,Fuel sellers and paint companies took a profit hit while oil producers and exporters beat the market
 2018-09-15,IL&FS Default and Liquidity Crisis,monetary,extreme,Non-bank lenders faced sharp borrowing trouble while big private banks with strong savings deposits gained share
 2019-02-26,Balakot Airstrike and Geopolitical Tensions with Pakistan,geopolitical,moderate,Defence stocks drew attention and a brief morning market dip recovered quickly
+2019-04-17,Jet Airways Suspends All Flight Operations on Debt Crisis,corporate,major,Rival airlines gained domestic passenger market share and pricing power immediately
 2019-05-23,NDA Re-elected with Increased Lok Sabha Majority,political,major,"Broad market relief rally led by banks, machinery makers, and road/infrastructure firms"
 2019-07-05,Union Budget Super-Rich Tax Surcharge on FPIs,fiscal,major,Foreign investors pulled money out of large stocks until the government rolled back the tax in August 2019
 2019-09-20,Historic Corporate Tax Cut from 30% to 22%,fiscal,extreme,Manufacturing and Indian company profits jumped and Sensex posted its biggest single-day gain (+5.3%)
+2019-10-24,Supreme Court Upholds Telecom AGR Dues Verdict,regulatory,extreme,Debt-heavy telecom operators faced massive fee bills while stronger carriers rallied on consolidation hopes
 2020-03-05,Yes Bank Moratorium and SBI-Led Reconstruction,monetary,major,Depositors moved money toward the top 3 biggest private banks
 2020-03-24,National COVID-19 Lockdown Announced,health,extreme,Airlines hotels and auto dropped sharply while medicine makers IT firms and telecom jumped
+2020-03-27,RBI Slashes Repo Rate by 75 bps and Allows COVID Loan Moratorium,monetary,extreme,Emergency rate cuts and liquidity steps helped calm banking stress during the national lockdown
 2020-05-12,Atmanirbhar Bharat Rs 20 Lakh Crore Stimulus Package,fiscal,major,Small-business loan guarantees and Make-in-India factory support kicked off an industrial recovery
 2020-06-15,Galwan Valley Border Clash and Anti-China Economic Action,geopolitical,moderate,India banned 59 Chinese apps while local electronics and defence manufacturing sped up
+2020-11-09,Pfizer COVID-19 Vaccine Breakthrough Sparks Global Recovery Rally,health,extreme,"Travel, hospitality, banks, and industrial stocks rallied sharply on economic reopening hopes"
 2020-11-11,PLI Schemes Expanded Across 10 Manufacturing Sectors,fiscal,major,Auto parts electronics clothing and chemical factories gained strong government incentives
 2021-02-01,Union Budget 2021 Big Capex and Asset Reconstruction Push,fiscal,major,Nifty climbed 5% in budget week with strong buying in banks and infrastructure companies
 2021-04-15,Second Wave COVID-19 Delta Variant Crisis,health,major,Hospital medicine and lab testing companies climbed while travel and shopping stocks paused briefly
+2021-07-23,Zomato IPO Lists Strongly Launching New-Age Tech Wave,corporate,moderate,Digital consumer platforms gained investor interest before valuation discipline returned in 2022
+2021-08-15,Global Automotive Semiconductor Chip Shortage Peaks,supply_chain,major,Car and truck makers cut factory production despite full showroom order books
 2021-10-15,India Thermal Coal Shortage and Power Plant Depletion,supply_chain,moderate,Coal India and power plants ran near full capacity while wholesale electricity prices jumped
 2022-02-24,Russia-Ukraine War Outbreak,geopolitical,extreme,Oil prices spiked to $130 hurting fuel sellers and paints while oil and metal producers climbed sharply
 2022-05-04,RBI Surprise Off-Cycle Repo Rate Hike 40 bps,monetary,major,Loan-sensitive housing and high-debt companies paused while banks earned more on loans at first
+2022-05-17,LIC Lists in India's Largest Ever Public Share Sale,corporate,moderate,Mega public offering absorbed domestic market liquidity temporarily before broad stocks steadied
 2022-05-21,Duty Cuts on Fuel and Export Duty on Steel/Iron Ore,fiscal,major,Steel stocks dropped sharply on export taxes while everyday goods buyers got inflation relief
+2022-06-15,US Federal Reserve Delivers Steep 75 bps Interest Rate Hike,monetary,major,Foreign outflows picked up briefly and Indian IT stocks felt pressure from higher US borrowing costs
 2022-07-01,Windfall Profit Tax Imposed on Domestic Crude & Fuel Exports,fiscal,major,Reliance and ONGC shares cooled briefly as extra taxes took part of their fuel profits
 2022-10-19,Rupee Hits Historical Low of 83 per US Dollar,macro,major,IT and medicine exporters earned more in Rupees while companies importing chemicals paid higher bills
 2023-01-24,Hindenburg Report on Adani Group,corporate,major,Adani group stocks fell 50%+ and PSU banks faced questions while the broader market recovered within 4 weeks
 2023-02-01,Union Budget 2023 Raises Capital Investment by 33% to Rs 10 Lakh Cr,fiscal,major,Machinery railway and defence companies enjoyed a months-long rally on new government orders
 2023-03-10,Silicon Valley Bank (SVB) Collapse and US Regional Banking Crisis,monetary,major,Indian IT stocks faced worry over slower US bank tech spending while Indian banks were unaffected
+2023-04-06,RBI Unexpectedly Pauses Rate Hikes at 6.50%,monetary,major,"Banks, real estate, and auto stocks gained relief as borrowing rates stopped climbing"
 2023-05-19,RBI Announces Withdrawal of Rs 2000 Denomination Banknotes,monetary,moderate,More cash entered bank accounts and bank lending picked up across the country
 2023-07-20,Government Bans Non-Basmati White Rice Exports,trade,moderate,Indian food prices stayed calmer while rice exporters adjusted global supply contracts
+2023-09-21,JP Morgan Announces Inclusion of Indian Bonds in Global Index,macro,major,Long-term foreign bond inflows strengthened the Rupee and lowered government borrowing costs
 2023-10-07,Middle East Geopolitical Conflict Escalation,geopolitical,moderate,Oil stayed costly and shipping and fertilizer firms watched Red Sea ship delays closely
+2023-11-16,RBI Raises Risk Weights on Unsecured Consumer Loans and NBFC Credit,regulatory,major,Unsecured retail lenders and NBFCs slowed fast personal loan growth to protect capital
 2023-12-03,BJP Wins Three Key State Elections (MP Rajasthan Chhattisgarh),political,major,Market jumped 3% in two days as investors expected policy continuity into 2024
 2024-01-31,RBI Regulatory Clampdown on Paytm Payments Bank,regulatory,major,Fintech payment stocks faced tough scrutiny while traditional banks picked up customers
 2024-02-01,Interim Budget 2024 Sets Fiscal Deficit Target at 5.1%,fiscal,major,Government borrowing restraint calmed interest rates and encouraged foreign investors
 2024-03-12,SEBI Chair Issues Froth Warning on Small and Midcap Valuations,regulatory,major,Smaller company shares dropped 8-10% as investors shifted back toward larger steady companies
+2024-04-24,RBI Bars Kotak Mahindra Bank from Digital Onboarding and New Cards,regulatory,major,Kotak Bank shares dropped sharply while peer private banks gained card and digital customer share
 2024-06-04,Lok Sabha Election Result Volatility,political,extreme,Government-linked stocks dropped 15-20% on counting day before bouncing back once leadership stability became clear
+2024-06-28,Indian Government Bonds Formally Enter JP Morgan GBI-EM Index,macro,major,Steady passive foreign bond flows supported banking treasury gains and Rupee stability
 2024-07-23,Union Budget Raises Short-Term (20%) and Long-Term (12.5%) Capital Gains Tax,fiscal,major,An early market dip quickly recovered thanks to steady monthly mutual fund buying by Indian families
 2024-09-18,US Federal Reserve Implements Jumbo 50 bps Interest Rate Cut,monetary,major,Global stock markets rose and foreign money flowed into Indian and emerging-market shares
+2024-09-24,China Launches Aggressive Stimulus Triggering Record India FII Outflow,macro,major,"Foreign funds pulled over Rs 94,000 crore out of Indian stocks in October to chase cheaper Chinese shares"
 2024-10-01,SEBI Implements Index Derivatives (F&O) Regulatory Framework,regulatory,major,Tighter rules cooled risky short-term options trading and lowered broker fee expectations
+2024-11-23,NDA Sweeps Maharashtra State Assembly Elections,political,major,"Infrastructure, power, and banking shares jumped as investors backed policy continuity"
+2025-02-01,Union Budget 2025 Exempts Income up to Rs 12 Lakh from Tax,fiscal,major,"Consumer goods, autos, and retail stocks gained on expectations of higher household spending"
+2025-02-07,RBI Delivers First Repo Rate Cut in Five Years by 25 bps to 6.25%,monetary,major,"Housing, auto, and rate-sensitive stocks climbed as domestic borrowing costs began easing"
+2025-04-02,US Announces Broad Reciprocal Import Tariffs on Trading Partners,trade,extreme,"Global trade uncertainty hurt export-focused textile, chemical, and pharma shares initially"
+2025-04-09,RBI Cuts Repo Rate Another 25 bps to 6.00%,monetary,moderate,Loan-linked consumer and banking stocks stayed supported by steady monetary easing
+2025-05-07,Operation Sindoor Cross-Border Precision Strikes After Pahalgam Attack,geopolitical,major,Indian defence stocks attracted buying while broad shares cooled briefly before steadying
+2025-06-06,RBI Front-Loads Surprise 50 bps Repo Rate Cut to 5.50%,monetary,major,"Banks, real estate, and midcap industrial shares rallied strongly on cheaper credit conditions"
+2025-08-27,US Doubles Cumulative Tariffs on Indian Exports to 50%,trade,extreme,"Labour-intensive textile, gems, and chemical exporters took margin pressure while domestic sellers held firm"
+2025-09-22,GST 2.0 Two-Tier Tax Reform Cuts Rates on Durables and Essentials,fiscal,extreme,"Consumer staples, air-conditioners, small cars, and cement companies rallied on lower shop tax rates"
+2025-12-05,RBI Cuts Repo Rate by 25 bps to 5.25%,monetary,moderate,Easy credit and falling inflation helped Sensex wrap up its 10th consecutive positive year
+2026-02-01,Union Budget 2026 Triggers Intraday Sensex Selloff Over 1800 Points,fiscal,major,"Heavy profit-booking and tax fine-print caution dropped Nifty below 25,000 before pharma and capex leaders steadied"
+2026-10-07,RBI Pivots Back to Tightening with 25 bps Hike to 5.50%,monetary,major,Rising inflation forced rate-sensitive housing and NBFC shares to pause while banks guarded margins
+2026-11-30,Record $16.7 Billion Foreign Inflows Drive Biggest Monthly Rally in Six Years,macro,extreme,Cooling crude oil and strong company earnings pushed Nifty past 26,150 with a 13.4% monthly surge
+2026-12-04,RBI Surprises with Steep 50 bps Repo Rate Hike to 6.00% on Inflation,monetary,extreme,"Higher borrowing costs hurt auto, housing, and high-debt companies while cash-rich banks adjusted loan yields"

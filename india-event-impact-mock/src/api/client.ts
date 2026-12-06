@@ -109,6 +109,22 @@ export const apiClient = {
     return companies.find((c: any) => normalizeSymbol(c.symbol || '') === clean) || null;
   },
 
+  async searchIndianCompanies(query: string, limit: number = 15) {
+    const url = `${API_BASE}/companies/search?q=${encodeURIComponent(query)}&limit=${limit}`;
+    const data = await handleResponse<{ count: number; companies: any[] }>(
+      await fetchWithTimeout(url, {}, 20000)
+    );
+    return data.companies;
+  },
+
+  async resolveCompany(symbol: string) {
+    const url = `${API_BASE}/companies/resolve?symbol=${encodeURIComponent(symbol.trim())}`;
+    const data = await handleResponse<{ company: any }>(
+      await fetchWithTimeout(url, {}, 20000)
+    );
+    return data.company;
+  },
+
   async fetchMacroSnapshot() {
     return handleResponse<any>(await fetchWithTimeout(`${API_BASE}/macro/snapshot`, {}, 15000));
   },

@@ -18,6 +18,7 @@ from app.engines.event_parser import EventParser
 from app.api.websocket import broadcaster
 from app.data.macro import macro_manager
 from app.data.universe import universe_manager
+from app.data.company_lookup import company_lookup
 from app.data.fundamentals import fundamentals_manager
 from app.kb.kb_manager import kb_manager
 from app.db import save_report
@@ -147,6 +148,10 @@ async def parse_event(req: EventParseRequest):
     if req.symbol:
         clean_sym = req.symbol.strip().upper().replace(".NS", "").replace(".BO", "")
         comp = universe_manager.get_by_symbol(clean_sym)
+        if comp is None:
+            comp = await company_lookup.resolve_company(req.symbol)
+            if comp is not None:
+                universe_manager.upsert_company(comp)
         comp_name = comp.name if comp else clean_sym
         comp_sector = comp.sector if comp else "Capital Goods"
         sub_ind = (comp.sub_industry if comp and comp.sub_industry else "General Manufacturing")

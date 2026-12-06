@@ -57,9 +57,13 @@ class FundamentalsManager:
             except Exception:
                 pass
 
-        # Compute fundamentals via yfinance (non-blocking) or conservative offline fallback
+        # Compute fundamentals via yfinance (non-blocking); try .BO if unsuffixed .NS fails
         yf_symbol = raw_symbol if (raw_symbol.endswith(".NS") or raw_symbol.endswith(".BO")) else f"{clean_symbol}.NS"
         ratios, is_live = await asyncio.to_thread(self._fetch_or_default_ratios, yf_symbol)
+        if not is_live and not (raw_symbol.endswith(".NS") or raw_symbol.endswith(".BO")):
+            bo_ratios, bo_live = await asyncio.to_thread(self._fetch_or_default_ratios, f"{clean_symbol}.BO")
+            if bo_live:
+                ratios, is_live = bo_ratios, bo_live
         score, band = self._compute_resilience(ratios)
         ratios["resilience_score"] = score
         ratios["resilience_band"] = band

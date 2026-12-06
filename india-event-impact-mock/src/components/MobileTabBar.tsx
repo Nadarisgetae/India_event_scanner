@@ -8,7 +8,7 @@ const mainTabs = [
   { path: '/reports', label: 'Reports', icon: FileText },
 ];
 
-const morePaths = ['/knowledge', '/settings', '/help'];
+const morePaths = ['/settings', '/help'];
 
 interface MobileTabBarProps {
   currentPath: string;
@@ -43,7 +43,7 @@ export function MobileTabBar({ currentPath }: MobileTabBarProps) {
           </NavLink>
         ))}
         <NavLink
-          to="/knowledge/sectors"
+          to="/settings"
           className={`flex flex-col items-center gap-1 px-2 py-2.5 transition-colors ${
             isMoreActive ? 'text-brand' : 'text-text-muted active:text-text'
           }`}

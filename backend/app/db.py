@@ -1,6 +1,8 @@
+import json
 import aiosqlite
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any, Dict, List, Optional
 from app.config import settings
 
 
@@ -84,6 +86,40 @@ async def init_db():
             )
         """)
 
+        # 6. Live NSE Equity Directory Cache (populated dynamically from NSE India)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS nse_equities (
+                symbol TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                isin TEXT,
+                series TEXT,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # 7. Dynamically Resolved Indian Equities Cache (populated from live Yahoo Finance / NSE)
+        await db.execute("""
+            CREATE TABLE IF NOT EXISTS resolved_companies (
+                symbol TEXT PRIMARY KEY,
+                yf_symbol TEXT NOT NULL,
+                name TEXT NOT NULL,
+                exchange TEXT DEFAULT 'NSE',
+                sector TEXT NOT NULL,
+                industry TEXT,
+                sub_industry TEXT,
+                market_cap REAL DEFAULT 0,
+                market_cap_bucket TEXT DEFAULT 'mid',
+                resilience_band TEXT DEFAULT 'medium',
+                tags_json TEXT DEFAULT '[]',
+                isin TEXT,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        try:
+            await db.execute("ALTER TABLE resolved_companies ADD COLUMN market_cap REAL DEFAULT 0")
+        except Exception:
+            pass
+
         await db.commit()
 
 async def get_db():
@@ -135,3 +171,200 @@ async def cleanup_old_cache(days: int = 7):
             WHERE created_at < datetime('now', '-' || ? || ' days')
         """, (days,))
         await db.commit()
+
+
+async def upsert_nse_equities(rows: List[Dict[str, str]]) -> int:
+    """Bulk-upserts live-fetched NSE equity directory rows into SQLite."""
+    if not rows:
+        return 0
+    async with _connect() as db:
+        await db.executemany(
+            """
+            INSERT INTO nse_equities (symbol, name, isin, series, updated_at)
+            VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(symbol) DO UPDATE SET
+                name=excluded.name,
+                isin=excluded.isin,
+                series=excluded.series,
+                updated_at=CURRENT_TIMESTAMP
+            """,
+            [(r["symbol"], r["name"], r.get("isin"), r.get("series")) for r in rows],
+        )
+        await db.commit()
+    return len(rows)
+
+
+async def count_nse_equities(max_age_hours: int = 24) -> int:
+    """Returns count of NSE equities updated within max_age_hours (0 if stale/empty)."""
+    async with _connect() as db:
+        cursor = await db.execute(
+            """
+            SELECT COUNT(*) FROM nse_equities
+            WHERE updated_at >= datetime('now', '-' || ? || ' hours')
+            """,
+            (max_age_hours,),
+        )
+        row = await cursor.fetchone()
+        return int(row[0]) if row else 0
+
+
+async def search_nse_equities_db(query: str, limit: int = 20) -> List[Dict[str, Any]]:
+    """Searches cached NSE equity directory by symbol or company name."""
+    q = (query or "").strip()
+    if not q:
+        return []
+    like_any = f"%{q}%"
+    like_prefix = f"{q}%"
+    async with _connect(row_factory=aiosqlite.Row) as db:
+        cursor = await db.execute(
+            """
+            SELECT symbol, name, isin, series
+            FROM nse_equities
+            WHERE UPPER(symbol) LIKE UPPER(?) OR UPPER(name) LIKE UPPER(?)
+            ORDER BY
+                CASE WHEN UPPER(symbol) = UPPER(?) THEN 0
+                     WHEN UPPER(symbol) LIKE UPPER(?) THEN 1
+                     WHEN UPPER(name) LIKE UPPER(?) THEN 2
+                     ELSE 3 END,
+                symbol ASC
+            LIMIT ?
+            """,
+            (like_any, like_any, q, like_prefix, like_prefix, limit),
+        )
+        rows = await cursor.fetchall()
+        return [dict(r) for r in rows]
+
+
+async def get_nse_equity_by_symbol(symbol: str) -> Optional[Dict[str, Any]]:
+    clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
+    if not clean:
+        return None
+    async with _connect(row_factory=aiosqlite.Row) as db:
+        cursor = await db.execute(
+            "SELECT symbol, name, isin, series FROM nse_equities WHERE symbol = ?",
+            (clean,),
+        )
+        row = await cursor.fetchone()
+        return dict(row) if row else None
+
+
+async def upsert_resolved_company(company: Dict[str, Any]) -> None:
+    """Persists a live-resolved Indian equity into SQLite."""
+    tags_json = json.dumps(company.get("tags") or [])
+    async with _connect() as db:
+        await db.execute(
+            """
+            INSERT INTO resolved_companies (
+                symbol, yf_symbol, name, exchange, sector, industry,
+                sub_industry, market_cap, market_cap_bucket, resilience_band, tags_json, isin, updated_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+            ON CONFLICT(symbol) DO UPDATE SET
+                yf_symbol=excluded.yf_symbol,
+                name=excluded.name,
+                exchange=excluded.exchange,
+                sector=excluded.sector,
+                industry=excluded.industry,
+                sub_industry=excluded.sub_industry,
+                market_cap=CASE WHEN excluded.market_cap > 0 THEN excluded.market_cap ELSE resolved_companies.market_cap END,
+                market_cap_bucket=excluded.market_cap_bucket,
+                resilience_band=excluded.resilience_band,
+                tags_json=excluded.tags_json,
+                isin=excluded.isin,
+                updated_at=CURRENT_TIMESTAMP
+            """,
+            (
+                company["symbol"],
+                company.get("yf_symbol") or f"{company['symbol']}.NS",
+                company["name"],
+                company.get("exchange") or "NSE",
+                company["sector"],
+                company.get("industry"),
+                company.get("sub_industry"),
+                float(company.get("market_cap") or 0.0),
+                company.get("market_cap_bucket") or "mid",
+                company.get("resilience_band") or "medium",
+                tags_json,
+                company.get("isin"),
+            ),
+        )
+        await db.commit()
+
+
+async def get_resolved_company(symbol: str, max_age_hours: int = 168) -> Optional[Dict[str, Any]]:
+    clean = (symbol or "").strip().upper().replace(".NS", "").replace(".BO", "")
+    if not clean:
+        return None
+    async with _connect(row_factory=aiosqlite.Row) as db:
+        cursor = await db.execute(
+            """
+            SELECT symbol, yf_symbol, name, exchange, sector, industry, sub_industry,
+                   market_cap_bucket, resilience_band, tags_json, isin, updated_at
+            FROM resolved_companies
+            WHERE symbol = ?
+              AND updated_at >= datetime('now', '-' || ? || ' hours')
+            """,
+            (clean, max_age_hours),
+        )
+        row = await cursor.fetchone()
+        if not row:
+            return None
+        d = dict(row)
+        try:
+            d["tags"] = json.loads(d.pop("tags_json", "[]") or "[]")
+        except Exception:
+            d["tags"] = []
+        return d
+
+
+async def list_resolved_companies(limit: int = 100) -> List[Dict[str, Any]]:
+    async with _connect(row_factory=aiosqlite.Row) as db:
+        cursor = await db.execute(
+            """
+            SELECT symbol, yf_symbol, name, exchange, sector, industry, sub_industry,
+                   market_cap, market_cap_bucket, resilience_band, tags_json, isin, updated_at
+            FROM resolved_companies
+            ORDER BY market_cap DESC, symbol ASC
+            LIMIT ?
+            """,
+            (limit,),
+        )
+        rows = await cursor.fetchall()
+        out = []
+        for row in rows:
+            d = dict(row)
+            try:
+                d["tags"] = json.loads(d.pop("tags_json", "[]") or "[]")
+            except Exception:
+                d["tags"] = []
+            out.append(d)
+        return out
+
+
+async def search_resolved_companies_db(query: str, limit: int = 20) -> List[Dict[str, Any]]:
+    q = (query or "").strip()
+    if not q:
+        return await list_resolved_companies(limit=limit)
+    like_any = f"%{q}%"
+    async with _connect(row_factory=aiosqlite.Row) as db:
+        cursor = await db.execute(
+            """
+            SELECT symbol, yf_symbol, name, exchange, sector, industry, sub_industry,
+                   market_cap_bucket, resilience_band, tags_json, isin, updated_at
+            FROM resolved_companies
+            WHERE UPPER(symbol) LIKE UPPER(?) OR UPPER(name) LIKE UPPER(?) OR UPPER(sector) LIKE UPPER(?)
+            ORDER BY symbol ASC
+            LIMIT ?
+            """,
+            (like_any, like_any, like_any, limit),
+        )
+        rows = await cursor.fetchall()
+        out = []
+        for row in rows:
+            d = dict(row)
+            try:
+                d["tags"] = json.loads(d.pop("tags_json", "[]") or "[]")
+            except Exception:
+                d["tags"] = []
+            out.append(d)
+        return out
